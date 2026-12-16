@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#132441">
+  <meta name="description" content="אבי וקוקו מזמינים אתכם לקרב אבן נייר ומספריים במספרה. בחרו יריב ושחקו!">
+  <meta property="og:title" content="אבי × קוקו — קרב המספריים">
+  <meta property="og:description" content="מי מספר את מי? משחק אבן נייר ומספריים של המספרה.">
+  <title>אבי × קוקו | קרב המספריים</title>
+  
+  
+  <link rel="stylesheet" href="assets/arcade.css">
+  <link rel="stylesheet" href="assets/battle.css">
+</head>
+<body class="sky">
+<div class="shell">
+  <header class="topbar">
+    <a class="brand" href="#home" id="brand-link" aria-label="אבי וקוקו - עמוד הבית"><span class="brand-icon" aria-hidden="true">✂</span><span class="brand-txt"><b>אבי <span style="color:var(--gold)">×</span> קוקו</b><small>BARBER BATTLE</small></span></a>
+    <div class="head-actions"><button type="button" class="profile-btn" id="profileBtn">👤 אורח / התחברות</button><button type="button" class="icon-btn" id="leadersBtn" aria-label="טבלת מובילים">🏆</button></div>
+  </header>
+  <main id="app" aria-live="polite"></main>
+  <footer class="tiny-footer"><a href="#rules" id="rulesLink">איך משחקים?</a></footer>
+</div>
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+<script async src="https://cdn.jsdelivr.net/gh/shalevg12/barberCommon@b20523d1767b13f77fe7510792249c63d910f52d/ads.js"
+        integrity="sha384-Go9jEWN6lIFiLGaACg3HYGAj0WYwUFW6fwNvgPwcD98jtj+ivUKcyL1LdtePenOz" crossorigin="anonymous"></script>
+<script src="assets/barbers.js"></script>
+<script src="assets/showdown.js"></script>
+<script>
+(() => {
+'use strict';
+const KEY='barber-battle-v1';
+const PEOPLE={koko:{name:'קוקו',role:'ספר הגברים',flavor:'החליפה האגדית',emoji:'🤵'},avi:{name:'אבי',role:'ספר הנשים',flavor:'השרירים מדברים',emoji:'💪'}};
+const MOVES={rock:{name:'אבן',emoji:'✊'},paper:{name:'נייר',emoji:'✋'},scissors:{name:'מספריים',emoji:'✌️'}};
+const beats={rock:'scissors',paper:'rock',scissors:'paper'};
+const $=id=>document.getElementById(id);
+let db=load();let page='home',selected=db.selected==='avi'?'avi':'koko',match=null,revealing=false,authTab='register',toastTimeout;
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v==='object'&&Array.isArray(v.accounts))return v;}catch{}return {accounts:[],active:null,selected:'koko',guests:0};}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch{}}
+function me(){return db.accounts.find(x=>x.phone===db.active)||null;}
+// The optional CDN script can finish after the game has started.
+const adSelector='.bc-ad-cover,.bc-ad-gift';
+let returnFocus;
+function syncAdFocus(){
+  const overlays=[...document.querySelectorAll(adSelector)];
+  const active=overlays[overlays.length-1];
+  if(!active&&!returnFocus)return;
+  if(active && !returnFocus) returnFocus=document.activeElement;
+  for(const screen of document.querySelectorAll('.shell,#modalRoot')) screen.inert=!!active;
+  for(const overlay of overlays) overlay.inert=overlay!==active;
+  if(active){
+    if(!active.contains(document.activeElement)){
+      const panel=active.querySelector('[role=dialog]')||active;
+      panel.tabIndex=-1;
+      panel.focus({preventScroll:true});
+    }
+  }else{
+    returnFocus?.focus({preventScroll:true});
+    returnFocus=null;
+  }
+}
+new MutationObserver(syncAdFocus).observe(document.body,{childList:true});
+let adsClient;
+function getAds(){
+  return adsClient ??= window.BarberCommonAds?.create({gameId:'barberBattle',deathsPerAd:2,durationSeconds:15,playerId:()=>me()?'account:'+me().phone:'guest'});
+}
+function safe(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(msg){const root=$('toastRoot');root.innerHTML='<div class="toast" role="status">'+safe(msg)+'</div>';clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>root.innerHTML='',2400);}
+function updateBar(){const user=me();$('profileBtn').textContent=user?'👤 '+user.name:'👤 אורח / התחברות';}
+let revealTimer,endTimer;
+function leaveMatch(){
+  clearTimeout(revealTimer);
+  clearTimeout(endTimer);
+  match=null;
+  revealing=false;
+}
+function view(name){
+  if(page==='game' && name!=='game' && name!=='end') leaveMatch();
+  page=name;
+  document.body.classList.toggle('game-mode',name==='game');
+  $('profileBtn').disabled=name==='game'&&(revealing||match.finished);
+  updateBar();
+  const app=$('app');
+  if(name==='home')app.innerHTML=homeHtml();
+  if(name==='game')app.innerHTML=gameHtml();
+  if(name==='end')app.innerHTML=endHtml();
+  if(name==='leaders')app.innerHTML=leadersHtml();
+  wire();
+  window.Showdown?.mount(page, selected, match, revealing);
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function homeHtml(){
+  const user = me();
+  return `
+  <section class="lobby">
+    <div class="title"><span class="ribbon">אבן · נייר · מספריים</span>
+      <h1>מי <em>מספר</em> את מי?</h1>
+      <p>בחרו יריב. הראשון לשלושה ניצחונות מנצח!</p>
+    </div>
+    <div class="duo" role="group" aria-label="בחירת יריב">
+      ${Object.entries(PEOPLE).map(([id,v])=>`
+        <button type="button" class="fighter" data-select="${id}" aria-pressed="${selected===id}">
+          <span class="tick" aria-hidden="true">✓</span>
+          <canvas width="440" height="560" data-portrait="${id}" aria-hidden="true"></canvas>
+          <strong>${v.name}</strong><small>${v.role}</small><span class="tag">${v.flavor}</span>
+        </button>`).join('')}
+    </div>
+    <div>
+      <button class="cta" id="startBtn">יאללה, נגד ${PEOPLE[selected].name}! ←</button>
+      <p class="undercta">${user?'משחקים בתור '+safe(user.name)+' · הניצחונות שלך נשמרים':'משחקים כאורחים · אין צורך בהרשמה'}</p>
+    </div>
+    <div class="extras">
+      <a class="portal-link" href="https://shalevg12.github.io/barberPortal/">→ לכל המשחקים</a>
+      <button class="quiet" id="removeAdsHome">🎁 הסר פרסומות</button>
+    </div>
+  </section>`;
+}
+function initializeMatch(){window.ArcadeStats?.track('game_start');match={opponent:selected,you:0,them:0,rounds:[],yourMove:null,theirMove:null,result:null,finished:false,winner:null};revealing=false;view('game');}
+function roundText(){if(!match.rounds.length)return 'בוא נראה ממה אתה עשוי!';if(match.result==='win')return ['מספריים בידיים, ניצחון בכיס! ✂️','וואו, מהלך של אלוף!','השארת אותו בלי מילים!'][Math.floor(Math.random()*3)];if(match.result==='lose')return ['אאוץ׳, הספר גזר אותך!','הפעם הוא הקדים אותך ✂️','יאללה, מחזירים מלחמה!'][Math.floor(Math.random()*3)];return 'תיקו! גם אתם חושבים אותו דבר 🤝';}
+function scoreCard(label, score, team){
+  const dots = [1,2,3].map(n=>`<i class="${n<=score?'lit':''}"></i>`).join('');
+  return `<div class="team ${team}"><strong class="score">${score}</strong><div>${label}<div class="dots" aria-hidden="true">${dots}</div></div></div>`;
+}
+
+function gameHtml(){
+  const opp = PEOPLE[match.opponent], r = match.rounds.length;
+  const won = match.result === 'win';
+  const tied = match.result === 'tie';
+  const player = match.yourMove, enemy = match.theirMove;
+  const rules = {rock:'אבן שוברת מספריים', paper:'נייר עוטף אבן', scissors:'מספריים גוזרות נייר'};
+  const caption = revealing ? 'אבן… נייר… מספריים!' : enemy ?
+    (tied ? 'תיקו! פעמיים ' + MOVES[enemy].name : rules[won ? player : enemy]) : 'אתם נגד ' + opp.name;
+  const banter = match.opponent === 'avi'
+    ? ['רק חימום לפני הפן!', 'רגע, זו היד של הפן!', 'השרירים מדברים!', 'אותו ראש, אותה תספורת!']
+    : ['רק אל תגעו לי בכובע!', 'התכוונתי לסדר את העניבה!', 'בשביל זה באתי בחליפה!', 'אפילו הכובע התבלבל!'];
+  const line = banter[!enemy ? 0 : tied ? 3 : won ? 1 : 2];
+  const message = revealing ? 'היריב שולף…' : match.result ? roundText() : 'בחרו את המהלך שלכם';
+  const outcome = !enemy ? '' : tied ? 'תיקו' : won ? 'ניצחתם בסיבוב' : 'הסיבוב של ' + opp.name;
+  const moves = enemy ? `אתם בחרתם ${MOVES[player].name}, ${opp.name} בחר ${MOVES[enemy].name}` : caption;
+  return `
+    <div class="match-heading"><button class="back" id="homeBack">→ חזרה לבחירה</button><b>הראשון ל־3 ניצחונות</b></div>
+    <div class="scoreline" aria-label="תוצאה: אתם ${match.you}, ${opp.name} ${match.them}">
+      ${scoreCard('אתם',match.you,'you')}<strong class="vs">VS</strong>${scoreCard(opp.name,match.them,'them')}
+    </div>
+    <section class="fight-arena" aria-label="${moves}">
+      <div class="round">סיבוב ${enemy?r:r+1}</div>
+      <canvas width="800" height="800" id="duel" aria-hidden="true"></canvas>
+      <div class="caption">${caption}</div>
+    </section>
+    <div class="stage-msg ${match.result||''}" id="roundMessage" role="status">
+      <span class="sr">${moves}. ${outcome} </span>${opp.name}: ״${line}״
+    </div>
+    <div class="move-dock">
+      <p class="prompt">${message}</p>
+      <div class="move-grid">${Object.entries(MOVES).map(([id,v])=>`
+        <button class="move-btn" data-move="${id}" ${revealing||match.finished?'disabled':''}
+          aria-label="בחר ${v.name}"><img src="assets/${id}.svg" alt=""><span>${v.name}</span></button>`).join('')}
+      </div>
+    </div>`;
+}
+function randomChoice(){const keys=Object.keys(MOVES);if(window.crypto?.getRandomValues){const a=new Uint32Array(1);window.crypto.getRandomValues(a);return keys[a[0]%3];}return keys[Math.floor(Math.random()*3)];}
+function play(move){
+  if(!match||match.finished||revealing||!MOVES[move])return;
+  revealing=true;
+  match.yourMove=move;
+  match.theirMove=null;
+  match.result=null;
+  view('game');
+  const current=match;
+  revealTimer=setTimeout(()=>{
+    if(match!==current)return;
+    const theirs=randomChoice();
+    match.theirMove=theirs;
+    const outcome=move===theirs?'tie':beats[move]===theirs?'win':'lose';
+    match.result=outcome;
+    match.rounds.push(outcome==='lose'?'loss':outcome);
+    if(outcome==='win')match.you++;
+    if(outcome==='lose')match.them++;
+    if(match.you>=3||match.them>=3){
+      match.finished=true;
+      match.winner=match.you>=3?'you':'them';
+      recordGame();
+    }
+    revealing=false;
+    view('game');
+    if(!match.finished){
+      document.querySelector('[data-move="'+move+'"]')?.focus({preventScroll:true});
+      return;
+    }
+    endTimer=setTimeout(()=>{
+      if(match!==current)return;
+      view('end');
+      $('rematch').focus({preventScroll:true});
+      window.ArcadeStats?.track('game_over');
+      if(match.winner==='them')getAds()?.recordGameOver();
+    },1550);
+  },1400);
+}
+function recordGame(){if(!match||!match.finished)return;const user=me();if(user){user.played=(user.played||0)+1;user.wins=(user.wins||0)+(match.winner==='you'?1:0);user.losses=(user.losses||0)+(match.winner==='them'?1:0);user.lastPlayed=new Date().toISOString();}else{db.guests=(db.guests||0)+1;}persist();}
+function endHtml(){if(!match)return '';const success=match.winner==='you',opp=PEOPLE[match.opponent];return `<button class="back" id="homeBack">❮ עמוד הבית</button><section class="result-screen"><canvas data-portrait="${match.opponent}" width="440" height="560" aria-hidden="true"></canvas><div class="eyebrow">הקרב הוכרע</div><h2>${success?'איזה אלופים!':'הפעם '+opp.name+' ניצח!'}</h2><p class="final-text">${success?'השארתם את '+opp.name+' בלי מספריים. עכשיו נשאר רק להסתפר!':'לא נורא, אפילו הספר הכי טוב לפעמים מפספס. רוצים סיבוב חוזר?'}</p><div class="final-card"><div class="final-score"><bdi dir="ltr">${match.you} : ${match.them}</bdi><small>אתם מול ${opp.name}</small></div><div class="detail">${match.rounds.length} סיבובים · ${match.rounds.filter(x=>x==='tie').length} תיקו</div></div><div class="results-actions"><button class="cta" id="rematch">⚡ עוד קרב מול ${opp.name}</button><button class="secondary" id="switchRival">🔁 לבחור ספר אחר</button><button class="secondary" id="toLeaderboard">🏆 טבלת הניצחונות</button><button class="secondary" id="removeAdsEnd">🎁 הסר פרסומות</button></div><a class="portal-link" href="https://shalevg12.github.io/barberPortal/">🏠 לכל המשחקים</a>${me()?'':'<p class="note" >משחקים כאורחים? אפשר להירשם בכמה שניות כדי לשמור את הניצחונות במכשיר.</p><button class="secondary" id="authAfter">👤 הרשמה מהירה</button>'}</section>`;}
+function leadersHtml(){const players=db.accounts.slice().sort((a,b)=>(b.wins||0)-(a.wins||0)||((a.name||'').localeCompare(b.name||'','he')));return `<button class="back" id="homeBack">❮ חזרה למשחק</button><div class="leader-top"><div class="medal">🏆</div><div class="eyebrow">HALL OF FAME</div><h2>טבלת המובילים</h2><p>מי הלקוח ששולט באבן־נייר־ומספריים?</p></div><div class="leader-list">${players.length?players.map((p,i)=>`<div class="leader-row"><div class="place">${i===0?'🥇':i===1?'🥈':i===2?'🥉':'#'+(i+1)}</div><div class="person"><b>${safe(p.name)}</b><small>${safe(p.played||0)} משחקים · ${safe(p.losses||0)} הפסדים</small></div><div class="wins">${safe(p.wins||0)} <small style="font-size:11px;color:#a1d4b6">נצ׳</small></div></div>`).join(''):'<div class="empty">עדיין אין כאן מתחרים 🥹<div style="font-size:12px;margin-top:9px">הירשמו, שחקו, ותהיו הראשונים בטבלה!</div></div>'}</div><p class="notice">הטבלה כוללת רק שחקנים ששמרו את התוצאות שלהם במכשיר הזה.</p>`;}
+function wire(){document.querySelectorAll('[data-select]').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.select;db.selected=selected;persist();view('home');}));$('startBtn')?.addEventListener('click',initializeMatch);document.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>play(b.dataset.move)));$('homeBack')?.addEventListener('click',()=>view('home'));$('rematch')?.addEventListener('click',initializeMatch);$('switchRival')?.addEventListener('click',()=>view('home'));$('toLeaderboard')?.addEventListener('click',()=>view('leaders'));$('authAfter')?.addEventListener('click',()=>showAuth());['removeAdsHome','removeAdsEnd'].forEach(id=>$(id)?.addEventListener('click',()=>{if(getAds())getAds().removeAds();else alert('אין חיבור למנגנון הפרסומות. העיקר הבריאות והתסרוקת! ✂️');}));}
+function normalizePhone(s){let n=String(s||'').trim().replace(/[\s()\-]/g,'');if(n.startsWith('+972'))n='0'+n.slice(4);if(n.startsWith('972'))n='0'+n.slice(3);return n;}
+let authOpener;
+function showAuth(tab='register'){authOpener=document.activeElement;document.querySelector(".shell").inert=true;authTab=tab;renderAuth();}
+function closeAuth(){
+  if(!$('modalOverlay'))return;
+  $('modalRoot').innerHTML='';
+  document.querySelector('.shell').inert=!!document.querySelector(adSelector);
+  authOpener?.focus({preventScroll:true});
+}
+function renderAuth(){const user=me();$('modalRoot').innerHTML=`<div class="modal-wrap" id="modalOverlay"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle"><button class="close" id="closeModal" aria-label="סגירה">×</button><div class="eyebrow" style="justify-content:flex-start">✂ הצטרפו למספרה</div><h2 id="authTitle">${user?'הפרופיל שלי':authTab==='register'?'הרשמה בלי כאב ראש':'טוב שחזרת!'}</h2><p>${user?'אתם משחקים בתור '+safe(user.name):'שם וטלפון, זה הכול. אין סיסמה, אין הודעת SMS.'}</p>${user?`<div class="panel"><b>${safe(user.name)}</b><p style="margin-bottom:0">${safe('••••••'+String(user.phone).slice(-4))} · ${safe(user.wins||0)} ניצחונות מתוך ${safe(user.played||0)} משחקים</p></div><button class="secondary" id="logoutBtn">יציאה מהחשבון</button>`:`<div class="tabs"><button class="tab ${authTab==='register'?'active':''}" data-tab="register">הרשמה מהירה</button><button class="tab ${authTab==='login'?'active':''}" data-tab="login">כניסה</button></div><form id="authForm" novalidate>${authTab==='register'?'<div class="field"><label for="nameField">איך קוראים לך?</label><input id="nameField" autocomplete="name" maxlength="32" placeholder="למשל, דניאל" required></div>':''}<div class="field"><label for="phoneField">מספר טלפון</label><input id="phoneField" type="tel" inputmode="tel" autocomplete="tel" maxlength="18" dir="ltr" placeholder="050-1234567" required></div><p class="form-error" id="authError" role="alert"></p><button class="cta" type="submit">${authTab==='register'?'✦ נרשמים ומתחילים':'← כניסה למשחק'}</button></form>`}<div class="notice">🔒 לתשומת לבכם: זו הדגמה מקומית. אין אימות למספר הטלפון והפרטים נשמרים בדפדפן במכשיר הזה בלבד. אין להזין מספר שאינו שלכם.</div><button class="secondary" id="guestBtn">להמשיך בלי הרשמה</button></div></div>`;
+ $('closeModal').addEventListener('click',closeAuth);$('modalOverlay').addEventListener('click',e=>{if(e.target.id==='modalOverlay')closeAuth();});$('guestBtn').addEventListener('click',closeAuth);$('logoutBtn')?.addEventListener('click',()=>{db.active=null;persist();closeAuth();view('home');toast('יצאת מהחשבון');});document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{authTab=b.dataset.tab;renderAuth();}));$('authForm')?.addEventListener('submit',submitAuth);($('nameField')||$('phoneField')||$('closeModal')).focus();}
+function submitAuth(e){e.preventDefault();const phone=normalizePhone($('phoneField').value),error=$('authError');if(!/^0\d{8,9}$/.test(phone)){error.textContent='נא להזין מספר טלפון ישראלי תקין';return;}if(authTab==='login'){const account=db.accounts.find(a=>a.phone===phone);if(!account){error.textContent='לא מצאנו הרשמה עם המספר הזה במכשיר. אפשר להירשם בלחיצה על ״הרשמה מהירה״.';return;}db.active=phone;persist();closeAuth();view('home');toast('כיף שחזרת, '+account.name+'!');return;}const name=$('nameField').value.trim();if(name.length<2){error.textContent='נא להזין שם של לפחות שתי אותיות';return;}if(db.accounts.some(a=>a.phone===phone)){error.textContent='המספר הזה כבר רשום במכשיר. אפשר להיכנס בלשונית ״כניסה״.';return;}db.accounts.push({name,phone,wins:0,losses:0,played:0,createdAt:new Date().toISOString()});db.active=phone;persist();closeAuth();view('home');toast('ברוך הבא, '+name+'! 🎉');}
+$('profileBtn').addEventListener('click',()=>showAuth(me()?'login':'register'));$('leadersBtn').addEventListener('click',()=>view('leaders'));$('brand-link').addEventListener('click',e=>{e.preventDefault();view('home');});$('rulesLink').addEventListener('click',e=>{e.preventDefault();alert('אבן שוברת מספריים ✊\nמספריים גוזרות נייר ✌️\nנייר עוטף אבן ✋\n\nבחרו ספר לשחק נגדו. הראשון שמגיע ל־3 ניצחונות בסיבובים מנצח את המשחק. תיקו לא נותן נקודה.');});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector(adSelector))closeAuth();});
+view('home');
+
+})();
+</script>
+</body>
+</html>

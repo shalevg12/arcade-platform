@@ -1,0 +1,13 @@
+name = "arcade-stats"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "arcade-stats"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+
+[vars]
+# Comma-separated origins allowed to send events.
+ALLOWED_ORIGINS = "https://shalevg12.github.io"
+# Secret (set with: wrangler secret put REPORT_TOKEN) protects GET /report.

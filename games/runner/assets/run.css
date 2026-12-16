@@ -1,0 +1,119 @@
+html,body {height:100%;width:100%;overflow:hidden;overscroll-behavior:none;background:#152a44;-webkit-tap-highlight-color:transparent}
+.hidden {display:none!important}
+#menu,#game,#over {position:fixed;inset:0;min-height:100dvh;overflow:auto}
+.lobby {
+  max-width:520px;min-height:100%;margin:auto;gap:clamp(14px,2.05dvh,26px);
+  padding:calc(var(--top) + 9px) var(--right) calc(var(--bottom) + 22px) var(--left);
+}
+.toolbar {display:flex;align-items:center;justify-content:space-between}
+.toolbar .portal-link,.hi-score {
+  background:var(--cream);border:2px solid var(--ink);border-radius:17px;
+  padding:6px 14px;box-shadow:0 4px var(--ink);font-weight:900;
+}
+.hi-score {min-height:44px;display:grid;place-items:center;background:#ffe27a;font-size:15px}
+.ribbon {letter-spacing:.13em}
+.duo {direction:ltr;isolation:isolate}
+.duo::before {content:"";position:absolute;top:40%;inset-inline:-100vw;z-index:-1;transform:rotate(-5deg);height:22px;background:url(tape.svg) repeat-x;border-block:3px solid var(--ink)}
+.fighter {direction:rtl}
+.fighter canvas {height:clamp(135px,25dvh,261px)}
+.legend {display:flex;justify-content:space-around;align-items:flex-end;font-weight:900;font-size:clamp(14px,1.95dvh,17px);line-height:1.2}
+.legend span {flex:1}
+.legend img {filter:drop-shadow(0 1px 1px #10294480)}
+.legend img {display:block;height:clamp(45px,7.1dvh,68px);margin:auto}
+#menu {overflow-x:hidden}
+#game {color:white;overflow:hidden;touch-action:none}
+#stage {display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hud,.sign,.mission,.pop-text {position:absolute;pointer-events:none;text-align:center;font-weight:900}
+.hud,.hud-actions {top:calc(var(--top) + 11px);gap:7px}
+.hud {
+  left:var(--left);right:var(--right);display:grid;align-items:start;
+  grid-template-columns:clamp(92px,26vw,114px) 1fr clamp(94px,26vw,114px);
+}
+.hud-box,.hud-hearts,.sign {border:3px solid #8cbad2;color:var(--cream);background:#112844;box-shadow:0 4px #091731;border-radius:17px}
+.hud-score {grid-column:1;grid-row:1;border-color:var(--gold);padding:4px 4px 23px;line-height:1.05}
+.hud-score strong {display:block;color:var(--gold);font-size:clamp(23px,3.7dvh,32px);letter-spacing:-.04em;font-weight:1000}
+.hud-coin {grid-column:1;grid-row:1;align-self:end;justify-self:center;border:0;box-shadow:none;background:none;display:flex;align-items:center;gap:4px;padding-bottom:5px;font-size:15px}
+.hud-coin small {display:flex;align-items:center;font-size:11px;gap:2px}
+.hud-hearts {grid-column:2;grid-row:1;justify-self:center;white-space:nowrap;font-size:clamp(16px,5.1vw,22px);padding:9px 8px;letter-spacing:.06em}
+.hud-actions {display:flex;direction:rtl;position:absolute;left:var(--left)}
+.hud-actions button {display:grid;place-items:center;width:clamp(44px,12vw,53px);height:clamp(44px,12vw,53px);padding:0;font-size:20px}
+#pauseBtn {font-size:0}
+#pauseBtn::before {content:"";display:block;border-inline:6px solid var(--ink);height:20px;width:5px;border-radius:3px}
+.mission {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sign,.pop-text {left:50%;transform:translateX(-50%);width:max-content;max-width:90%}
+.sign {top:max(calc(var(--top) + 89px),14.6%);padding:5px 19px 7px;border-color:#ffb775;font-size:clamp(16px,2.45dvh,23px);color:#fff1b7}
+.pop-text {
+  top:max(calc(var(--top) + 87px),14.35%);font-size:clamp(17px,2.4dvh,23px);
+  background:var(--gold);color:var(--ink);border:3px solid var(--ink);border-radius:17px;box-shadow:0 5px var(--ink);
+  min-width:min(60vw,245px);padding:7px 14px 8px;visibility:hidden;transition:transform .19s;transform:translate(-50%,-10px);
+}
+.pop-text.visible {visibility:visible;transform:translate(-50%,0) rotate(-2deg)}
+#game:has(.pop-text.visible) .sign {visibility:hidden}
+.controls {
+  position:absolute;bottom:calc(11px + var(--bottom));left:var(--left);right:var(--right);
+  display:grid;grid-template-columns:repeat(4,1fr);direction:ltr;max-width:580px;margin:auto;gap:8px;
+}
+.control {
+  border:3px solid #7ca5c3;background:#193756;color:white;min-height:clamp(55px,8.3dvh,78px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  line-height:1;gap:6px;padding:3px;font-weight:900;font-size:clamp(12px,3.45vw,16px);box-shadow:0 4px #507797;
+}
+.control .emoji {font:900 clamp(31px,4.6dvh,41px)/.82 Arial,sans-serif;-webkit-text-stroke:1.5px;transform:translateY(-2px)}
+[data-action=jump] .emoji,[data-action=slide] .emoji {color:#3ef1ce}
+.control:active {background:#30618a;border-color:var(--gold);box-shadow:none}
+.pause-cover {position:absolute;inset:0;display:grid;justify-items:center;align-content:center;gap:14px;text-align:center;background:#0f2346e8;padding:var(--top) var(--right) var(--bottom) var(--left)}
+.pause-cover p,.pause-cover h2 {margin:0}
+.pause-cover button {width:min(100%,330px);background:var(--gold);font-size:20px;min-height:52px}
+#over {
+  padding:calc(10px + var(--top)) var(--right) calc(12px + var(--bottom)) var(--left);
+  display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(9px,1.3dvh,14px);text-align:center;
+}
+#over>* {flex:none;width:min(100%,415px);margin:0}
+#over #recordTag {width:max-content;border:2px solid;background:var(--gold);border-radius:19px;padding:5px 21px;font-weight:900;transform:rotate(-3deg);box-shadow:0 3px}
+#overTitle {font-size:clamp(25px,4.3dvh,37px);line-height:1.1;letter-spacing:-.045em;font-weight:1000}
+#podium {height:clamp(108px,24dvh,246px)}
+#overText {font-weight:800;text-wrap:balance;line-height:1.25}
+.results {display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.result {border-radius:17px;background:var(--ink);padding:7px 4px;color:white;font-weight:800;font-size:14px}
+.result b {display:block;color:var(--gold);font-weight:1000;font-size:clamp(21px,3dvh,26px);line-height:1.12}
+.over-buttons {display:grid;gap:12px}
+.change {width:100%;font-size:17px}
+#changeBtn {background:var(--mint)}
+#over .portal-link {font-size:17px}
+.tip {font-size:13px}
+@media(max-width:365px) {
+  .hud-hearts {font-size:15px;padding-inline:4px;letter-spacing:0}
+  .hud,.hud-actions,.controls {gap:4px}
+  .control {border-width:2px}
+}
+@media(max-height:710px) {
+  .lobby {gap:12px}
+  .fighter canvas {height:23dvh}
+  .legend img {height:6.5dvh}
+  .sign,.pop-text {font-size:16px;padding-block:4px}
+  #podium {height:18dvh}
+  #over {gap:7px}
+  #overText {font-size:14px}
+  .result {font-size:12px;padding:5px 3px}
+  .over-buttons {gap:9px}
+  #over .cta {font-size:20px;min-height:46px}
+  .tip {display:none}
+}
+@media(max-height:500px) and (min-width:560px) {
+  .lobby {max-width:910px;gap:11px 24px;grid-template-columns:1fr 1.05fr}
+  .duo::before {display:none}
+  .fighter canvas {height:43dvh}
+  .legend img {height:41px}
+  .control {min-height:48px;gap:3px;font-size:12px}
+  .control .emoji {font-size:27px}
+  .controls {max-width:500px}
+  .sign {display:none}
+  .pop-text {top:calc(65px + var(--top));font-size:14px;min-width:0}
+  .hud-hearts {font-size:15px;padding:5px 10px}
+  #over {display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto;align-items:center;justify-items:center;align-content:center;gap:9px 18px}
+  #podium {height:33dvh}
+  #over>:is(#recordTag,#overTitle,#podium,#overText) {grid-column:1}
+  .results {grid-area:1/2/3/3}
+  .over-buttons {grid-area:3/2}
+  #over .portal-link {grid-area:4/2}
+}

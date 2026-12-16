@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#65d7ff">
+<title>Gabay Racing — מי נוהג ככה?!</title>
+<link rel="icon" href="./assets/coin.svg">
+<link rel="stylesheet" href="./game.css">
+</head>
+<body>
+<main id="game">
+  <section id="garage" class="screen sky" aria-label="בחירת נהג">
+    <nav><a href="https://shalevg12.github.io/barberPortal/">→ לכל המשחקים</a><button class="sound" aria-label="צלילים"></button></nav>
+    <div class="menu">
+      <div class="brand">
+        <img src="assets/logo.svg" alt="Gabay Racing — מי נוהג ככה?!">
+        <h1>מי לוקח את הכיסא לסיבוב?</h1>
+      </div>
+      <div class="choices">
+        <button class="driver" disabled>
+          <canvas width="384" height="366"></canvas>
+          <span>אבי<small>טורבו מספריים</small><b></b></span>
+        </button>
+        <button class="driver" disabled>
+          <canvas width="384" height="366"></canvas>
+          <span>קוקו<small>פן סילון</small><b></b></span>
+        </button>
+      </div>
+      <div class="go">
+        <p id="status" role="status">מניעים את הכיסאות…</p>
+        <button id="start" class="cta" disabled>יאללה, נוסעים! <i>←</i></button>
+        <button id="retry" hidden>טעינה מחדש</button>
+      </div>
+    </div>
+    <footer>העיקר הבריאות והתסרוקת</footer>
+  </section>
+  <section id="track" class="screen" aria-label="מסלול המירוץ" hidden>
+    <canvas id="scene" aria-label="מסלול גבעות במספרת גבאי"></canvas>
+    <div id="hud">
+      <div class="tools"><button id="pause" aria-label="השהיה"><i></i></button><button class="sound" aria-label="צלילים"></button></div>
+      <div class="meter" id="tank"><img src="assets/fuel.svg" alt="דלק"><div><i></i></div><b>100%</b></div>
+      <div class="meter" id="distance" aria-label="מרחק במטרים">0 m</div>
+      <div class="meter" id="coins"><img src="assets/coin.svg" alt="מטבעות"><b>0</b></div>
+    </div>
+    <div id="quip" hidden></div>
+    <div id="pedals">
+      <button id="brake" aria-pressed="false"><i>❚❚</i>ברקס</button>
+      <button id="gas" aria-pressed="false"><i>❯❯</i>גז</button>
+    </div>
+    <div id="hint">מחזיקים גז כדי לצאת לדרך</div>
+  </section>
+  <section id="stopped" class="screen" aria-label="המשחק מושהה" hidden>
+    <div class="sign">
+      <h2>יצאנו להפסקת פן</h2>
+      <canvas width="384" height="366"></canvas>
+      <div><strong dir="ltr"></strong><p>הכיסא מחכה לך</p>
+        <button class="mint" id="resume">ממשיכים</button>
+        <a href="https://shalevg12.github.io/barberPortal/">לכל המשחקים</a>
+      </div>
+    </div>
+  </section>
+  <section id="results" class="screen sky" aria-label="סיום מרוץ" hidden>
+    <div class="summary">
+      <div class="prize">
+        <h2></h2><canvas width="384" height="366"></canvas>
+        <h3></h3>
+      </div>
+      <div class="receipt">
+        <h4></h4>
+        <strong dir="ltr"></strong>
+        <p id="record"></p>
+        <div class="stats"><span id="earned"></span><span id="jump"></span></div>
+      </div>
+      <div class="again">
+        <p id="why"></p>
+        <button id="replay" class="cta">עוד סיבוב! <i>←</i></button>
+        <button id="switch" class="mint">מחליפים נהג</button>
+        <a href="https://shalevg12.github.io/barberPortal/">לכל המשחקים</a>
+      </div>
+    </div>
+  </section>
+  <p id="storage" hidden>השיא נשמר רק עד סגירת המשחק</p>
+</main>
+<script type="module" src="./src/game.js"></script>
+<script async src="https://cdn.jsdelivr.net/gh/shalevg12/barberCommon@b20523d1767b13f77fe7510792249c63d910f52d/ads.js"
+        integrity="sha384-Go9jEWN6lIFiLGaACg3HYGAj0WYwUFW6fwNvgPwcD98jtj+ivUKcyL1LdtePenOz" crossorigin="anonymous"></script>
+</body></html>

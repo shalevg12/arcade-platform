@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 90" width="90" height="90" stroke="#102944" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+ <defs>
+  <linearGradient id="vinyl" x2="0" y2="1"><stop stop-color="#ff8974"/><stop offset="1" stop-color="#e52c4e"/></linearGradient>
+  <g id="wheel" fill="#334e68">
+   <circle r="13"/><circle r="8" fill="#ffce39"/><circle r="3" fill="white"/>
+   <path d="M-8-7l3-2" stroke="white" stroke-width="2"/>
+  </g>
+ </defs>
+ <path d="M9 46h9M5 55h13M12 64h9" stroke="white" stroke-width="4"/>
+ <g transform="rotate(-12 45 48)">
+  <path d="M46 46l8-34"/>
+  <g transform="translate(54 12) rotate(12)">
+   <path d="M0 0h24v18H0Z" fill="white"/>
+   <path stroke="none" fill="#102944" d="M0 0h6v6H0zm12 0h6v6h-6zM6 6h6v6H6zm12 0h6v6h-6zM0 12h6v6H0zm12 0h6v6h-6z"/>
+  </g>
+  <path fill="#b2ddf8" d="M24 17h6v14h-6zM38 44h9v14h-9z"/>
+  <path fill="url(#vinyl)" d="M15 14q0-4 4-4h15q4 0 4 4v4q0 4-4 4H19q-4 0-4-4zM18 32q-1-6 5-6h8q5 0 6 6l2 9h13q7 0 7 6t-7 6H29q-6 0-7-6z"/>
+  <path d="M24 31l3 10M21 15h9" stroke="#ffdcc1" stroke-width="3"/>
+  <path d="M32 39h14m-7 0v6M55 49l8-9m-4-4 9 8"/>
+  <path fill="#32e5c1" d="M13 52l24 5h15l12-9h10l5 13-58 5z"/>
+  <use href="#wheel" x="30" y="63"/>
+  <use href="#wheel" transform="translate(66 65) scale(.82)"/>
+ </g>
+</svg>

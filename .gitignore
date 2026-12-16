@@ -1,0 +1,4 @@
+dist/
+node_modules/
+brands/_*/
+__pycache__/

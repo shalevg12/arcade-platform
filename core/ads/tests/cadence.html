@@ -1,0 +1,21 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מספרת גבאי · הפן המעופף</title>
+<style>
+body{margin:0;background:linear-gradient(#5dd7ff,#e6fbff);color:#102944;font:800 18px Arial;text-align:center}
+main{display:grid;place-content:center;min-height:100dvh}
+button{font:900 20px Arial;color:inherit;background:#ffda4b;border:3px solid;border-radius:16px;padding:15px;box-shadow:0 4px #102944}
+</style>
+<main><h1>הפן המעופף</h1><p>מספרת גבאי · 15 שניות</p><button id="play">לצפייה חוזרת</button><p id="note"></p></main>
+<script src="ads.js"></script>
+<script>
+const client=BarberCommonAds.create({gameId:'commercialPreview',playerId:()=> 'commercialPreview'});
+const play=document.querySelector('#play');
+async function show(){
+ play.disabled=true;
+ if(client.getDeaths()%2===0)await client.recordGameOver();
+ await client.recordGameOver();
+ play.disabled=false;
+ document.querySelector('#note').textContent='צפיות בתצוגה המקדימה: '+client.getAdViews();
+}
+play.onclick=show;show();
+</script></html>

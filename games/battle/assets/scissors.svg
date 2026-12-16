@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 112 112" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="glove" x2="0" y2="1">
+<stop offset="0.0" stop-color="#fffdf6"/>
+<stop offset="1.0" stop-color="#ffe6b7"/>
+</linearGradient>
+</defs>
+<g transform="translate(56 64)" >
+<g transform="translate(0 0)" >
+<rect x="-23" y="18" width="46" height="15" rx="6" fill="url(#glove)" stroke="#102944" stroke-width="3" />
+<rect x="-17" y="28" width="34" height="10" rx="4" fill="#ffbd36" stroke="#102944" stroke-width="3" />
+<path d="M-19 19Q-36 9 -29 -13L-21 -19L-31 -45Q-32 -57 -19 -54L0 -23L13 -54Q25 -61 27 -49L17 -17Q29 -18 29 -7L28 7Q24 19 18 21Q2 25 -19 19Z" fill="url(#glove)" stroke="#102944" stroke-width="3.5" />
+<path d="M-28 -3Q-15 -20 -3 -12Q6 -2 -8 2 M17 -17Q9 -17 9 -7Q10 3 19 0M9 -12Q3 -18 -3 -12" fill="none" stroke="#102944" stroke-width="3" />
+</g>
+</g>
+</svg>

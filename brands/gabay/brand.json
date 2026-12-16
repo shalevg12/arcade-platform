@@ -1,0 +1,8 @@
+{
+  "id": "gabay",
+  "name": "Barber Arcade — Maspera Gabay",
+  "baseUrl": "https://shalevg12.github.io/arcade-platform",
+  "analytics": { "endpoint": "" },
+  "theme": {},
+  "replace": []
+}

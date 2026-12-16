@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="114" height="166" viewBox="0 0 114 166" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="chrome" x2="1" y2="0">
+<stop offset="0.0" stop-color="#587b9a"/>
+<stop offset="0.2" stop-color="#f9ffff"/>
+<stop offset="0.4" stop-color="#96bacf"/>
+<stop offset="0.6" stop-color="#e2f8ff"/>
+<stop offset="0.8" stop-color="#59809b"/>
+<stop offset="1.0" stop-color="#305372"/>
+</linearGradient>
+</defs>
+<g transform="translate(57 151)" >
+<ellipse cx="0" cy="0" rx="46" ry="9" fill="#0e14277a" />
+<rect x="-43" y="-109" width="8" height="109" rx="2" fill="url(#chrome)" stroke="#102944" stroke-width="3" />
+<rect x="-46" y="-10" width="14" height="10" rx="3" fill="#102944" />
+<rect x="36" y="-109" width="8" height="109" rx="2" fill="url(#chrome)" stroke="#102944" stroke-width="3" />
+<rect x="33" y="-10" width="14" height="10" rx="3" fill="#102944" />
+<rect x="-50" y="-111" width="100" height="36" rx="4" fill="#f6e8b3" stroke="#102944" stroke-width="4" />
+<path d="M-41 -82l12 -22" fill="none" stroke="#ee4250" stroke-width="10" />
+<path d="M-22 -82l12 -22" fill="none" stroke="#ee4250" stroke-width="10" />
+<path d="M9 -82l12 -22" fill="none" stroke="#ee4250" stroke-width="10" />
+<path d="M28 -82l12 -22" fill="none" stroke="#ee4250" stroke-width="10" />
+<ellipse cx="0" cy="-93" rx="20" ry="20" fill="#102944" stroke="#ffce39" stroke-width="3" />
+<g transform="translate(0 -92) rotate(-90)" >
+<path d="M12 0H-12M-3 -10L-13 0L-3 10" fill="none" stroke="#fffdf3" stroke-width="4.4" />
+</g>
+<g transform="translate(0 -128) rotate(90) scale(0.9)" >
+<path d="M-9 12L14 -24Q21 -18 -5 12ZM9 12L-14 -24Q-21 -18 5 12Z" fill="#fff2c6" stroke="#fff2c6" stroke-width="2" />
+<ellipse cx="-10" cy="15" rx="7" ry="7" fill="none" stroke="#fff2c6" stroke-width="5" />
+<ellipse cx="10" cy="15" rx="7" ry="7" fill="none" stroke="#fff2c6" stroke-width="5" />
+<ellipse cx="0" cy="0" rx="2.5" ry="2.5" fill="#ffce39" />
+</g>
+</g>
+</svg>

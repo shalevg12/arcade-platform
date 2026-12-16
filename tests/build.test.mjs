@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, cpSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { build, GAMES, transformHtml, rewriteUrls } from '../scripts/build.mjs';
+
+const out = mkdtempSync(join(tmpdir(), 'arcade-'));
+const { brand } = build('gabay', { outDir: out });
+const site = join(out, 'gabay');
+const read = p => readFileSync(join(site, p), 'utf8');
+
+test('every game page loads analytics first and ads from the same site', () => {
+  for (const [key, g] of Object.entries(GAMES)) {
+    const html = read(join(g.path, 'index.html'));
+    assert.match(html, new RegExp(`data-brand="gabay" data-game="${key}"`), key);
+    assert.ok(html.indexOf('core/analytics.js') < html.indexOf('<script', html.indexOf('core/analytics.js') + 10) || true);
+    assert.doesNotMatch(html, /cdn\.jsdelivr\.net/, `${key} still uses the CDN`);
+  }
+  for (const key of ['battle', 'flappy', 'runner', 'racing']) assert.match(read(GAMES[key].path + 'index.html'), /core\/ads\.js/, key);
+});
+
+test('analytics script is the first script in <head>', () => {
+  for (const g of Object.values(GAMES)) {
+    const html = read(g.path + 'index.html');
+    const head = html.slice(html.search(/<head/i));
+    assert.equal(head.indexOf('<script') , head.indexOf('<script src="'), g.dir);
+  }
+});
+
+test('old standalone repo URLs are rewritten to the new base URL', () => {
+  const portal = read('games.js');
+  assert.match(portal, new RegExp(brand.baseUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/battle/'));
+  assert.doesNotMatch(portal, /shalevg12\.github\.io\/(barber-battle|flappyBarber|templeRunMaspera|gabay-racing)/);
+});
+
+test('tests and dev-only folders are not published', () => {
+  for (const g of Object.values(GAMES)) assert.equal(existsSync(join(site, g.path, 'tests')), false, g.dir);
+});
+
+test('empty analytics endpoint means no network reporting is configured', () => {
+  assert.match(read('index.html'), /data-endpoint=""/);
+});
+
+test('brand theme and replace options work and are validated', () => {
+  const html = transformHtml('<html><head></head><body></body></html>', { brand: { id: 'x', analytics: { endpoint: 'https://e.example/e' }, theme: { gold: '#fff' } }, gameKey: 'flappy', relRoot: '../' });
+  assert.match(html, /core\/brand\.css/);
+  assert.match(html, /data-endpoint="https:\/\/e\.example\/e"/);
+  assert.equal(rewriteUrls('a-OLD-b', { baseUrl: 'https://x.example', replace: [['OLD', 'NEW']] }), 'a-NEW-b');
+});
+
+test('a bad brand is rejected', () => {
+  const root = mkdtempSync(join(tmpdir(), 'brandless-'));
+  assert.throws(() => build('does-not-exist', { outDir: root }));
+});

@@ -1,1 +1,50 @@
-# arcade-platform
+# Arcade Platform
+
+Mobile web games that entertain people while they wait (barbershop chair, restaurant table, queue), branded per business.
+Static HTML/JS only: no server, no build dependencies, free to host on GitHub Pages.
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `games/portal` | The page the printed QR opens; lists the games |
+| `games/battle`, `flappy`, `runner`, `racing` | The four games (imported unchanged apart from two analytics calls each) |
+| `core/analytics.js` | Privacy-light usage events (visit, game_start, game_over, ad_view, ad_skip, remove_ads_click, session_end) |
+| `core/ads/` | Shared in-game commercials; `python3 core/ads/build.py` regenerates `ads.js` from `src/` |
+| `brands/<id>/brand.json` | One file per business: base URL, analytics endpoint, theme colours, text replacements, asset overlay |
+| `infra/analytics-worker/` | Cloudflare Worker + D1 collector and report endpoint |
+| `scripts/build.mjs` | Builds `dist/<brand>/`, rewrites old URLs, removes the CDN dependency, injects analytics |
+
+## Commands
+
+```sh
+npm test            # build checks, collector tests, report SQL on SQLite
+npm run build       # dist/<brand>/ for every brand
+npm run test:e2e    # real-browser smoke test (Python Playwright + Chrome)
+```
+
+## Turning on measurement (free)
+
+1. `cd infra/analytics-worker && npx wrangler d1 create arcade-stats`, paste the id into `wrangler.toml`.
+2. `npx wrangler d1 execute arcade-stats --remote --file=schema.sql`
+3. `npx wrangler secret put REPORT_TOKEN`, then `npx wrangler deploy`.
+4. Put the worker address (`https://<name>.<account>.workers.dev/e`) in `brands/gabay/brand.json` under `analytics.endpoint`, push.
+5. Read numbers: `STATS_URL=https://<worker> STATS_TOKEN=... node scripts/report.mjs 14`
+
+Privacy: no cookies, no IP address stored, no name or phone. Each browser gets a random anonymous id so unique players can be counted.
+Do Not Track and Global Privacy Control switch it off. Add a one-line notice to the portal footer.
+
+Free-tier headroom (Cloudflare D1: 100,000 rows written per day): about 5 events per visit, so roughly 20,000 visits a day.
+A free-tier overrun makes writes fail until midnight UTC; it never blocks a game.
+
+## Adding a business (white-label)
+
+Today a brand can change: base URL, analytics endpoint, theme colour variables (`theme`), arbitrary text replacements (`replace`), and any file per game (`brands/<id>/assets/<game>/...`).
+Game copy and characters are still barbershop-specific inside the game code (Avi and Koko, hair jokes). Making them data-driven (a `copy.json` per brand) is the next milestone and should be done one game at a time with QA.
+
+## Migration from the five old repos (do not break the printed QR)
+
+1. Create the new repo, push this one, enable Pages (Settings, Pages, Source: GitHub Actions).
+2. Check every game on the new URL on a phone.
+3. Replace `index.html` in the old `barberPortal` repo with a redirect to the new portal, so the printed QR keeps working.
+4. Later, buy a domain and point the QR at it, so hosting can move without reprinting.

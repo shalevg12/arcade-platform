@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מספרת גבאי • קולנוע המספרה</title>
+<style>
+body{margin:0;background:repeating-conic-gradient(from 8deg at 50% 33%,#ffffff30 0 7deg,transparent 7deg 17deg),linear-gradient(#5ad6ff,#f0fffb);color:#102944;font:800 17px Arial;text-align:center}
+main{display:grid;place-content:center;min-height:100dvh;box-sizing:border-box;padding:22px;gap:16px}
+h1,p{margin:0}h1{transform:rotate(-3deg);background:#102944;color:white;border-radius:17px;padding:10px 15px;border:3px solid white}
+#menu{display:grid;gap:15px}
+#menu button{font:900 22px Arial;color:inherit;background:#ffac84;border:3px solid;border-radius:19px;padding:13px 21px;text-align:right;box-shadow:0 5px #102944;cursor:pointer;min-width:260px}
+#menu button:nth-child(2){background:#8ce6ff}#menu button:nth-child(3){background:#6becc4}#menu button:nth-child(4){background:#ffda4b}
+small{display:block;font-size:15px;margin-top:4px}
+#menu button:before{content:"▶";float:left;font-size:22px;background:#fffdf1;border:2px solid;border-radius:50%;padding:6px 9px}
+@media(orientation:landscape) and (min-width:590px){#menu{grid-template-columns:1fr 1fr}main{gap:12px;padding:12px}}
+</style>
+<main><h1>קולנוע מספרת גבאי</h1><p>ארבע פרסומות · 15 שניות כל אחת</p><div id="menu"></div><p>אפשר לדלג בכל רגע ולבחור סרט אחר</p></main>
+<script data-screening src="ads.js"></script>
+<script>
+screening.list.forEach(({title,name},i)=>{
+ const b=document.createElement('button'),hint=document.createElement('small');
+ b.textContent=title;hint.textContent=name;b.append(hint);
+ b.onclick=async()=>{await screening.play(i);b.focus()};
+ document.querySelector('#menu').append(b);
+});
+</script></html>

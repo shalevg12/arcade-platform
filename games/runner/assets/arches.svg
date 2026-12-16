@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="ceiling" x2="0" y2="1">
+<stop offset="0.0" stop-color="#112343"/>
+<stop offset="0.5" stop-color="#4b4160"/>
+<stop offset="1.0" stop-color="#fe8b52"/>
+</linearGradient>
+</defs>
+<rect x="0" y="0" width="390" height="844" rx="0" fill="url(#ceiling)" />
+<ellipse cx="195" cy="252" rx="104" ry="104" fill="#ffc26840" />
+<ellipse cx="195" cy="248" rx="74" ry="74" fill="#ffb35166" />
+<path d="M-11.0 305V96Q195 -100 401.0 96V305" fill="none" stroke="#142843" stroke-width="13" />
+<path d="M-11.0 305V96Q195 -100 401.0 96V305" fill="none" stroke="#ffb775" stroke-width="3" />
+<path d="M31.4 305V149Q195 -47 358.6 149V305" fill="none" stroke="#142843" stroke-width="13" />
+<path d="M31.4 305V149Q195 -47 358.6 149V305" fill="none" stroke="#ffb775" stroke-width="3" />
+<path d="M72.2 305V200Q195 4 317.8 200V305" fill="none" stroke="#142843" stroke-width="13" />
+<path d="M72.2 305V200Q195 4 317.8 200V305" fill="none" stroke="#ffb775" stroke-width="3" />
+<path d="M110.6 305V248Q195 52 279.4 248V305" fill="none" stroke="#142843" stroke-width="13" />
+<path d="M110.6 305V248Q195 52 279.4 248V305" fill="none" stroke="#ffb775" stroke-width="3" />
+<path d="M141.0 305V286Q195 90 249.0 286V305" fill="none" stroke="#142843" stroke-width="13" />
+<path d="M141.0 305V286Q195 90 249.0 286V305" fill="none" stroke="#ffb775" stroke-width="3" />
+<ellipse cx="195" cy="255" rx="44" ry="44" fill="#ffed99" />
+<path d="M157 262L-11 24V840Z" fill="#232f4b" />
+<g transform="translate(60 136) scale(0.77)" >
+<path d="M0 -215V-30" fill="none" stroke="#102944" stroke-width="5" />
+<path d="M-28 -4Q-27 -30 -7 -30L-6 -42H6L7 -30Q27 -30 28 -4Z" fill="#234167" stroke="#102944" stroke-width="3" />
+<ellipse cx="0" cy="0" rx="27" ry="7" fill="#fff191" stroke="#102944" stroke-width="3" />
+<ellipse cx="0" cy="3" rx="12" ry="9" fill="#ffefae" />
+<path d="M-22 2L-88 186H88L22 2Z" fill="#fff4af22" />
+</g>
+<g transform="translate(116 188) scale(0.45)" >
+<path d="M0 -215V-30" fill="none" stroke="#102944" stroke-width="5" />
+<path d="M-28 -4Q-27 -30 -7 -30L-6 -42H6L7 -30Q27 -30 28 -4Z" fill="#234167" stroke="#102944" stroke-width="3" />
+<ellipse cx="0" cy="0" rx="27" ry="7" fill="#fff191" stroke="#102944" stroke-width="3" />
+<ellipse cx="0" cy="3" rx="12" ry="9" fill="#ffefae" />
+<path d="M-22 2L-88 186H88L22 2Z" fill="#fff4af22" />
+</g>
+<path d="M233 262L401 24V840Z" fill="#232f4b" />
+<g transform="translate(330 136) scale(0.77)" >
+<path d="M0 -215V-30" fill="none" stroke="#102944" stroke-width="5" />
+<path d="M-28 -4Q-27 -30 -7 -30L-6 -42H6L7 -30Q27 -30 28 -4Z" fill="#234167" stroke="#102944" stroke-width="3" />
+<ellipse cx="0" cy="0" rx="27" ry="7" fill="#fff191" stroke="#102944" stroke-width="3" />
+<ellipse cx="0" cy="3" rx="12" ry="9" fill="#ffefae" />
+<path d="M-22 2L-88 186H88L22 2Z" fill="#fff4af22" />
+</g>
+<g transform="translate(274 188) scale(0.45)" >
+<path d="M0 -215V-30" fill="none" stroke="#102944" stroke-width="5" />
+<path d="M-28 -4Q-27 -30 -7 -30L-6 -42H6L7 -30Q27 -30 28 -4Z" fill="#234167" stroke="#102944" stroke-width="3" />
+<ellipse cx="0" cy="0" rx="27" ry="7" fill="#fff191" stroke="#102944" stroke-width="3" />
+<ellipse cx="0" cy="3" rx="12" ry="9" fill="#ffefae" />
+<path d="M-22 2L-88 186H88L22 2Z" fill="#fff4af22" />
+</g>
+</svg>

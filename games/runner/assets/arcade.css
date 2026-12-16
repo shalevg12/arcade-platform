@@ -1,0 +1,77 @@
+:root {
+  --ink:#102944;--cream:#fffdf1;--gold:#ffda4b;--mint:#71edc1;--coral:#ff9482;
+  --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
+  --left:max(13px,env(safe-area-inset-left,0px));--right:max(13px,env(safe-area-inset-right,0px));
+  font-family:system-ui,-apple-system,"Arial Hebrew",Arial,sans-serif;color:var(--ink);
+}
+* {box-sizing:border-box}
+body {margin:0;min-height:100vh;min-height:100dvh;-webkit-tap-highlight-color:transparent}
+button,a {color:inherit;cursor:pointer;touch-action:manipulation;text-decoration:none;font:inherit;font-weight:850}
+button {min-height:44px;background:var(--cream);border:2px solid var(--ink);border-radius:17px;box-shadow:0 4px var(--ink);padding:5px 10px}
+button:active {transform:translateY(3px);box-shadow:0 1px var(--ink)}
+button:disabled {cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible {outline:4px solid #ec2165;outline-offset:3px}
+button,canvas,img {user-select:none;-webkit-user-select:none}
+.sky {
+  background:repeating-conic-gradient(from -5deg at 50% 48%,#ffffff26 0deg 7deg,transparent 7deg 16deg),
+    linear-gradient(#63d8ff,#d4f6ff 78%,#f9fffd);
+}
+.lobby {display:flex;flex-direction:column;justify-content:space-evenly;text-align:center;gap:clamp(16px,3dvh,32px)}
+.title {font-weight:800;z-index:1}
+.ribbon {display:inline-block;transform:rotate(2deg);font-size:clamp(14px,2dvh,18px);letter-spacing:.025em;font-weight:950;border:2px solid;border-radius:24px;background:var(--gold);padding:.2em 1.28em .45em}
+h1 {
+  width:max-content;max-width:100%;margin:-.19em auto 0;
+  font-size:clamp(27px,min(9.1vw,5.25dvh),46px);font-weight:1000;letter-spacing:-.04em;
+  color:white;line-height:1.1;padding:.23em .58em .29em;border:4px solid white;border-radius:.78em;
+  background:var(--ink);box-shadow:0 .12em var(--ink);transform:rotate(-2.5deg);
+}
+h1 em {color:var(--gold);font-style:normal}
+.title p {margin:1.12em 0 0;font-size:clamp(14px,2.05dvh,19px)}
+.duo {display:grid;position:relative;grid-template-columns:1fr 1fr;gap:12px}
+.fighter {
+  position:relative;padding:0 0 12px;min-width:0;background:#fffef8;
+  border:3px solid var(--ink);box-shadow:inset 0 -6px #10294412,0 6px var(--ink);
+  border-radius:clamp(20px,3.6dvh,32px);transition:transform .15s ease-out;
+}
+.fighter[aria-pressed=true] {
+  background:linear-gradient(140deg,#9bf7d6,#5de5bc);transform:translateY(-5px);
+  box-shadow:inset 0 0 0 4px #fffec1,0 7px var(--ink);
+}
+.fighter:active {transform:scale(.97)}
+.fighter canvas,.result-screen canvas,#podium {
+  display:block;width:100%;object-fit:contain;background:url(badge.svg) center / contain no-repeat;
+}
+.fighter canvas {height:clamp(146px,28dvh,288px)}
+.tick {
+  visibility:hidden;position:absolute;top:5px;right:5px;display:grid;place-items:center;
+  width:31px;height:31px;border:2px solid var(--ink);border-radius:50%;font-size:20px;background:var(--gold);
+}
+[aria-pressed=true] .tick {visibility:visible}
+.fighter strong {display:block;font-size:clamp(26px,4dvh,38px);line-height:1.08;font-weight:1000;letter-spacing:-.04em}
+.fighter small {display:block;margin:.16em auto .53em;font-size:clamp(14px,2dvh,18px);font-weight:750}
+.tag {display:inline-block;background:var(--ink);color:white;font-size:clamp(12px,1.7dvh,16px);padding:.24em .85em .32em;border-radius:16px}
+.cta {
+  display:block;width:100%;border:3px solid var(--ink);border-radius:23px;
+  box-shadow:inset 0 -6px #ea812937,0 6px var(--ink);background:var(--gold);color:var(--ink);
+  font-size:clamp(22px,3.52dvh,32px);font-weight:1000;letter-spacing:-.025em;min-height:clamp(54px,8.5dvh,76px);
+}
+.cta:active {box-shadow:0 2px var(--ink)}
+.portal-link,.quiet {display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:850;min-height:44px;background:none;box-shadow:none;border:0}
+@media(max-height:705px) {
+  .title p {display:none}
+  .fighter canvas {height:25dvh}
+  .fighter {padding-bottom:8px}
+  .fighter small {margin-bottom:4px}
+  .lobby {gap:16px}
+}
+@media(max-height:500px) and (min-width:560px) {
+  .lobby {display:grid;grid-template-columns:1fr 1.1fr;align-items:center;gap:10px 23px}
+  .lobby>* {grid-column:1}
+  .duo {grid-area:1/2/5/3}
+  .fighter canvas {height:43dvh}
+  h1 {font-size:min(4.2vw,31px)}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {transition:none!important;animation:none!important;scroll-behavior:auto!important}
+  .fighter:active {transform:none}
+}

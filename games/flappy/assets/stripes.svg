@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="62" viewBox="0 0 60 62" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<pattern id="candy" width="60" height="62" patternUnits="userSpaceOnUse">
+<rect x="0" y="0" width="60" height="62" rx="0" fill="#fffdf3" />
+<path d="M-4 -20L64 14 M-4 42L64 76" fill="none" stroke="#ef424a" stroke-width="16" />
+<path d="M-4 11L64 45" fill="none" stroke="#1478ba" stroke-width="16" />
+</pattern>
+</defs>
+<rect x="0" y="0" width="60" height="62" rx="0" fill="#102944" />
+<rect x="2" y="0" width="56" height="62" rx="0" fill="url(#candy)" />
+<rect x="3" y="0" width="10" height="62" rx="0" fill="#ffffff75" />
+<rect x="44" y="0" width="14" height="62" rx="0" fill="#0f36534d" />
+</svg>
