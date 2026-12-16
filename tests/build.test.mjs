@@ -34,6 +34,16 @@ test('old standalone repo URLs are rewritten to the new base URL', () => {
   assert.doesNotMatch(portal, /shalevg12\.github\.io\/(barber-battle|flappyBarber|templeRunMaspera|gabay-racing)/);
 });
 
+test('shared hero, styles and faces ship once and every page uses them', () => {
+  for (const f of ['core/hero.js', 'core/arcade.css', 'core/faces/avi.webp', 'core/faces/koko.webp']) assert.ok(existsSync(join(site, f)), f);
+  for (const g of Object.values(GAMES)) {
+    const html = read(g.path + 'index.html');
+    assert.match(html, /core\/hero\.js/, g.dir);
+    assert.match(html, /core\/arcade\.css/, g.dir);
+    assert.doesNotMatch(html, /data:image\/webp;base64/, `${g.dir} still embeds face images`);
+  }
+});
+
 test('tests and dev-only folders are not published', () => {
   for (const g of Object.values(GAMES)) assert.equal(existsSync(join(site, g.path, 'tests')), false, g.dir);
 });

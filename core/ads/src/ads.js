@@ -15,7 +15,7 @@
   };
   /* ART */
   const catalog=[{id:'racing',name:'גבאי רייסינג',title:'הפן המעופף',beats,draw:scene},flappy,runner,battle];
-  const DEFAULTS = Object.freeze({ gameId: 'barberGame', deathsPerAd: 2, durationSeconds: 15, skipAfterSeconds: 5, minIntervalMs: 0, playerId: null });
+  const DEFAULTS = Object.freeze({ gameId: 'barberGame', deathsPerAd: 2, durationSeconds: 15, skipAfterSeconds: 5, minIntervalMs: 180000, playerId: null });
   const STYLE = `
 .bc-ad-cover,.bc-ad-gift{
  position:fixed!important;inset:0!important;z-index:2147483000!important;display:grid;place-items:center;
@@ -36,7 +36,7 @@
 .bc-ad-caption b{font-size:15px;background:#ffda4b;transform:rotate(4deg);margin-bottom:-3px;padding:3px 14px}
 .bc-ad-caption span{padding-top:10px}
 .bc-ad-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 1px 4px}
-.bc-ad-track,.bc-ad-countdown{grid-column:1/-1}
+.bc-ad-track,.bc-ad-countdown,.bc-ad-skip:last-child{grid-column:1/-1}
 .bc-ad-track{height:7px;border-radius:12px;background:#d1e5ea;overflow:hidden}
 .bc-ad-progress{height:100%;background:#148576;transition:width .16s linear}
 .bc-ad-countdown{font:700 14px/1.3 Arial,sans-serif}
@@ -59,11 +59,11 @@
   `;
   let styleInjected=false;
   let currentOverlay=null;
-  const defaultState=()=>({deaths:{}, lastShown:{}, views:{},next:0});
+  const defaultState=()=>({deaths:{}, lastShown:{}, views:{},next:0,jokeSeen:false});
   let memory=defaultState();
   function load() {
     try { const parsed=JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if(parsed && typeof parsed==='object')return {deaths:parsed.deaths||{},lastShown:parsed.lastShown||{},views:parsed.views||{},next:Number.isSafeInteger(parsed.next)&&parsed.next>=0?parsed.next:0};
+      if(parsed && typeof parsed==='object')return {deaths:parsed.deaths||{},lastShown:parsed.lastShown||{},views:parsed.views||{},next:Number.isSafeInteger(parsed.next)&&parsed.next>=0?parsed.next:0,jokeSeen:parsed.jokeSeen===true};
     }catch(e){return memory}
     return defaultState();
   }
@@ -73,6 +73,7 @@
   function makeNode(cls, html){const el=document.createElement('div');el.className=cls;el.innerHTML=html;document.body.appendChild(el);return el;}
   function showJoke(){
     insertStyle();
+    {const st=load();st.jokeSeen=true;save(st);}
     const el=makeNode('bc-ad-gift',`<div class="bc-ad-gift-card" role="dialog" aria-modal="true" aria-label="הבדיחה על הסרת פרסומות"><div class="bc-ad-gift-emoji">😂✂️</div><h2>${COPY.gift}</h2><p>הפרסומות נשארות, אבל אפשר לדלג עליהן. יאללה חוזרים לשחק!</p><button type="button">${COPY.continue}</button></div>`);
     const button=el.querySelector('button');const close=()=>{el.remove();document.removeEventListener('keydown',keyClose)};
     const keyClose=e=>{if(e.key==='Escape')close()};button.addEventListener('click',close);document.addEventListener('keydown',keyClose);
@@ -87,7 +88,7 @@
     const skipMs=Math.min(totalMs,Math.max(0,Number.isFinite(requestedSkip)?requestedSkip:5)*1000);
     let resolveResult;
     const promise=new Promise(resolve=>{resolveResult=resolve;});
-    const html=`<div class="bc-ad-panel" role="dialog" aria-modal="true" aria-label="פרסומת אבי וקוקו"><div class="bc-ad-head"><strong>מספרת גבאי</strong><span>פרסומת</span></div><div class="bc-ad-video"><canvas aria-hidden="true"></canvas><div class="bc-ad-caption"><b>אבי × קוקו</b><span>העיקר הבריאות והתסרוקת!</span></div></div><div class="bc-ad-actions"><div class="bc-ad-track"><div class="bc-ad-progress"></div></div><div class="bc-ad-countdown" aria-live="off"></div><button class="bc-ad-skip" type="button" disabled>דלג על המודעה</button><button class="bc-ad-remove" type="button">${COPY.remove}</button></div></div>`;
+    const html=`<div class="bc-ad-panel" role="dialog" aria-modal="true" aria-label="פרסומת אבי וקוקו"><div class="bc-ad-head"><strong>מספרת גבאי</strong><span>פרסומת</span></div><div class="bc-ad-video"><canvas aria-hidden="true"></canvas><div class="bc-ad-caption"><b>אבי × קוקו</b><span>העיקר הבריאות והתסרוקת!</span></div></div><div class="bc-ad-actions"><div class="bc-ad-track"><div class="bc-ad-progress"></div></div><div class="bc-ad-countdown" aria-live="off"></div><button class="bc-ad-skip" type="button" disabled>דלג על המודעה</button>${load().jokeSeen?'':`<button class="bc-ad-remove" type="button">${COPY.remove}</button>`}</div></div>`;
     const el=makeNode('bc-ad-cover',html);
 
     const progress=el.querySelector('.bc-ad-progress'),skip=el.querySelector('.bc-ad-skip'),label=el.querySelector('.bc-ad-countdown'),remove=el.querySelector('.bc-ad-remove');
@@ -97,7 +98,7 @@
     const onEscape=e=>{if(e.key==='Escape'&&!skip.disabled)close('skipped')};
     function tick(){const elapsed=Date.now()-started;const leftSkip=Math.max(0,Math.ceil((skipMs-elapsed)/1000));const leftTotal=Math.max(0,Math.ceil((totalMs-elapsed)/1000));progress.style.width=(Math.min(1,elapsed/totalMs)*100)+'%';skip.disabled=elapsed<skipMs;label.textContent=elapsed<skipMs?'ניתן לדלג בעוד '+leftSkip+' שניות':'הפרסומת תסתיים בעוד '+leftTotal+' שניות';skip.textContent=elapsed<skipMs?'דלג בעוד '+leftSkip+' שניות':'דלג על המודעה ✕';if(elapsed>=totalMs)close('completed');}
     skip.addEventListener('click',()=>{if(!skip.disabled)close('skipped')});
-    remove.addEventListener('click',()=>{stat('remove_ads_click');showJoke();});
+    remove?.addEventListener('click',()=>{stat('remove_ads_click');remove.remove();showJoke();});
     document.addEventListener('keydown',onEscape);
     stat('ad_view',{spot:options.spot&&options.spot.id});
     currentOverlay={promise,close};tick();intervalId=setInterval(tick,160);
@@ -118,7 +119,8 @@
       state.deaths[id]=(Number(state.deaths[id])||0)+1;
       const interval=Math.max(1,Math.floor(Number(options.deathsPerAd)||2));
       const due=state.deaths[id]%interval===0;
-      const enoughTime=Date.now()-(Number(state.lastShown[id])||0)>=Math.max(0,Number(options.minIntervalMs)||0);
+      const lastAny=Math.max(0,...Object.values(state.lastShown).map(v=>Number(v)||0));
+      const enoughTime=Date.now()-lastAny>=Math.max(0,Number(options.minIntervalMs)||0);
       if(due&&enoughTime){
         state.lastShown[id]=Date.now();
         const viewNumber=(Number(state.views[key])||0)+1;

@@ -13,7 +13,7 @@ function image(name){
   });
 }
 async function face(k){
-  const img=await image(k?'koko-face.webp':'avi-face.webp');
+  const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(k);im.src=new URL('../../core/faces/'+(k?'koko':'avi')+'.webp',import.meta.url);});
   const c=surface(232,Math.round(img.height/img.width*216)+16),ctx=c.getContext('2d');
   const stamp=(x,y)=>ctx.drawImage(img,8+x,8+y,216,c.height-16);
   for(let i=0;i<16;i++)stamp(Math.cos(i*Math.PI/8)*5,Math.sin(i*Math.PI/8)*5);

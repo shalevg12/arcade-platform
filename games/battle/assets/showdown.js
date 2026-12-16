@@ -6,7 +6,7 @@ window.Showdown = (() => {
   const photos = {};
   for (const name of ['avi', 'koko']) {
     photos[name] = new Image();
-    photos[name].src = new URL(name + '.png', root);
+    photos[name].src = new URL('../../core/faces/' + name + '.webp', root);
   }
   const cast = Barbers.create(photos);
   let cancel, current;

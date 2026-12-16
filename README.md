@@ -9,11 +9,19 @@ Static HTML/JS only: no server, no build dependencies, free to host on GitHub Pa
 | --- | --- |
 | `games/portal` | The page the printed QR opens; lists the games |
 | `games/battle`, `flappy`, `runner`, `racing` | The four games (imported unchanged apart from two analytics calls each) |
+| `core/hero.js` | The character the player picked, shared by flappy, runner and racing (battle picks an opponent, so it stays separate) |
+| `core/faces/` | Avi and Koko face photos, loaded once and cached for every game |
+| `core/arcade.css` | Shared overrides for all pages |
 | `core/analytics.js` | Privacy-light usage events (visit, game_start, game_over, ad_view, ad_skip, remove_ads_click, session_end) |
 | `core/ads/` | Shared in-game commercials; `python3 core/ads/build.py` regenerates `ads.js` from `src/` |
 | `brands/<id>/brand.json` | One file per business: base URL, analytics endpoint, theme colours, text replacements, asset overlay |
 | `infra/analytics-worker/` | Cloudflare Worker + D1 collector and report endpoint |
 | `scripts/build.mjs` | Builds `dist/<brand>/`, rewrites old URLs, removes the CDN dependency, injects analytics |
+
+## Commercials
+
+At most one commercial every 3 minutes across all games on the site (it was every 2 game-overs per game, which in Flappy meant roughly every 30 seconds).
+The "remove ads" joke appears once per device, inside the first commercial only.
 
 ## Commands
 

@@ -9,6 +9,7 @@ import {loadArt,portrait} from './art.js';
 const $=s=>document.querySelector(s);
 const buttons=[...document.querySelectorAll('.driver')];
 const prefs=load(), audio=sound(prefs.sound);
+{const h=window.ArcadeHero?.get();if(h)prefs.driver=h==='koko'?1:0;}
 const world=new World($('#scene'));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const names=['אבי','קוקו'];
@@ -36,7 +37,7 @@ function renderMenu(t){
   });
 }
 function choose(k){
-  prefs.driver=k;
+  prefs.driver=k;window.ArcadeHero?.set(k?'koko':'avi');
   buttons.forEach((el,i)=>{
     el.setAttribute('aria-pressed',String(i===k));
     el.querySelector('b').textContent=prefs.best[i]?'שיא '+prefs.best[i]+' מ׳':'סיבוב ראשון';

@@ -1,0 +1,4 @@
+/* Shared overrides for every page of the arcade. Loaded after each game's own CSS. */
+
+/* The "remove ads" joke now lives only inside the commercial, once per device. */
+#removeAdsHome, #removeAdsBtn, [data-action="removeAds"] { display: none !important; }
