@@ -33,7 +33,9 @@ npm run test:e2e    # real-browser smoke test (Python Playwright + Chrome)
 
 ## Turning on measurement (free)
 
-1. On your own computer: `bash scripts/setup-analytics.sh` (creates the database, publishes the collector, sets the report password, prints the worker address). Safe to run again.
+**From a phone (no computer needed):** in Cloudflare create an API token with Account permissions *Workers Scripts: Edit*, *D1: Edit*, *Account Settings: Read*. In GitHub add three repository secrets (Settings > Secrets and variables > Actions): `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `STATS_REPORT_TOKEN` (a long password you choose). Then Actions > *Set up analytics* > Run workflow. The run summary shows the worker address.
+
+**From a computer:** `bash scripts/setup-analytics.sh` (creates the database, publishes the collector, sets the report password, prints the worker address). Safe to run again.
 2. Commit the updated `infra/analytics-worker/wrangler.toml` (it now holds your database id, which is not a secret).
 3. (the script does the rest of the Cloudflare side)
 4. Put the worker address (`https://<name>.<account>.workers.dev/e`) in `brands/gabay/brand.json` under `analytics.endpoint`, push.
