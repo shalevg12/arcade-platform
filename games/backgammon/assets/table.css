@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .top h1{margin:0;font:400 22px/1 var(--display);white-space:nowrap}
 .back{flex:none;padding:7px 11px;border:3px solid var(--ink);border-radius:16px;background:#fff;color:var(--ink);text-decoration:none;font-weight:800;font-size:13px;box-shadow:0 3px var(--ink);white-space:nowrap}
 .opp{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
-.opp img{flex:none;width:42px;height:42px;border-radius:50%;object-fit:cover;object-position:50% 18%;border:3px solid var(--ink);background:#dfe6ee}
+.opp img{flex:none;width:42px;height:51px;border:0;border-radius:0;box-shadow:none;object-fit:contain;object-position:50% 100%;background:radial-gradient(circle 21px at 50% calc(100% - 21px),#dfe6ee 0 18px,#102944 18.5px 21px,transparent 21.5px)}
 .who{flex:none;display:grid;line-height:1.1}.who b{font:400 18px var(--display)}.who small{font-size:12px;opacity:.75;white-space:nowrap}
 .bubble{min-width:0;margin:0;padding:5px 11px;border:3px solid var(--ink);border-radius:4px 16px 16px 16px;background:#fff;font-weight:800;font-size:14px;line-height:1.2;
   box-shadow:0 3px var(--ink);opacity:0;translate:0 5px;transition:opacity .2s,translate .2s;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -55,7 +55,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card{width:min(100%,560px);max-height:calc(var(--sh,100svh) - 24px);overflow:auto;padding:18px 20px;border:4px solid var(--ink);border-radius:26px;background:var(--cream);text-align:center;box-shadow:0 8px var(--ink)}
 .card h2{margin:0 0 4px;font:400 28px/1.1 var(--display)}
 .card p{margin:4px 0}
-.card .face{width:76px;height:76px;border-radius:50%;object-fit:cover;object-position:50% 18%;border:4px solid var(--ink)}
+.card .face{width:76px;height:93px;border:0;border-radius:0;box-shadow:none;object-fit:contain;object-position:50% 100%;background:radial-gradient(circle 38px at 50% calc(100% - 38px),var(--sun) 0 34px,#102944 34.5px 38px,transparent 38.5px);filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 -1.5px 0 #fff)}
 .card .row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin-top:12px}
 .card .row .ab-pill{margin:0}
 .card .ghost{padding:10px;border:0;background:none;text-decoration:underline;font-weight:800;color:var(--ink)}

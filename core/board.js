@@ -19,7 +19,7 @@
     flappy: { name: 'ציפור מספרה', unit: '', short: 'ציפור' },
     runner: { name: 'טמפל מספרה', unit: '', short: 'טמפל' },
     racing: { name: 'גבאי רייסינג', unit: ' מ׳', short: 'רייסינג' },
-    battle: { name: 'אבן נייר ומספריים', unit: ' ניצחונות', short: 'אבן נייר', weekly: true },
+    // battle left the portal: no table tab (its scores still reach the server if someone opens it by link)
     backgammon: { name: 'שש-בש', unit: ' נקודות', weekly: true }
   };
   const NICK = 'arcade:nick', BIDKEY = 'arcade:bid';
@@ -100,7 +100,7 @@
 .ab-list li.ab-me{border-color:#102944;background:#fff1b8;font-weight:700}
 .ab-list .ab-n{font:400 18px 'Secular One',Rubik,sans-serif;text-align:center}
 .ab-list li:nth-child(1) .ab-n{font-size:22px}
-.ab-list img{width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:50% 18%;border:2px solid #102944}
+.ab-list img{width:36px;height:44px;border:0;border-radius:0;box-shadow:none;object-fit:contain;object-position:50% 100%;background:radial-gradient(circle 18px at 50% calc(100% - 18px),#dfe6ee 0 16px,#102944 16.5px 18px,transparent 18.5px)}
 .ab-list .ab-s{font:400 18px 'Secular One',Rubik,sans-serif;direction:ltr}
 .ab-empty{padding:18px;text-align:center;border:2px dashed #10294466;border-radius:14px}
 .ab-foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px}

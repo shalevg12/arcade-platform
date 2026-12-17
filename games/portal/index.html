@@ -100,7 +100,7 @@ h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:cente
   </div>
   <div class="lineup">
     <p>אחרי הבחירה מחכים לכם 4 משחקים</p>
-    <ul><li>🪽 ציפור מספרה</li><li>🏃 טמפל מספרה</li><li>🏎️ גבאי רייסינג</li><li>✌️ אבן נייר ומספריים</li></ul>
+    <ul><li>🪽 ציפור מספרה</li><li>🏃 טמפל מספרה</li><li>🏎️ גבאי רייסינג</li><li>🎲 שש-בש</li></ul>
   </div>
   <footer>העיקר הבריאות והתסרוקת ♥<br><small class="priv">סופרים רק כמה משחקים, בלי שמות ובלי טלפונים</small></footer>
 </section>
@@ -110,28 +110,30 @@ h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:cente
 #play{display:grid;grid-template-rows:auto 1fr auto;gap:16px}
 .duo{display:flex;justify-content:center;align-items:flex-end;gap:14px}
 .duo button{display:grid;justify-items:center;gap:4px;padding:0;border:0;background:none;cursor:pointer;min-width:64px}
-.duo img{width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 18%;border:3px solid var(--ink);background:#dfe6ee;filter:saturate(.35);opacity:.8;transition:width .3s,height .3s,filter .3s}
+/* whole heads, sticker style: the circle sits behind and the cap pops out of it */
+.duo img{width:54px;height:66px;border:0;border-radius:0;box-shadow:none;object-fit:contain;object-position:50% 100%;background:radial-gradient(circle 27px at 50% calc(100% - 27px),#dfe6ee 0 24px,#102944 24.5px 27px,transparent 27.5px);filter:saturate(.35);opacity:.8;transition:width .3s,height .3s,filter .3s}
 .duo span{font:400 16px/1 var(--display);opacity:.7}
-.duo [aria-checked=true] img{width:84px;height:84px;background:var(--sun);filter:none;opacity:1;box-shadow:0 0 0 5px var(--sun),0 0 0 8px var(--ink)}
+.duo [aria-checked=true] img{width:84px;height:102px;border:0;border-radius:0;box-shadow:none;object-fit:contain;object-position:50% 100%;background:radial-gradient(circle 42px at 50% calc(100% - 42px),var(--sun) 0 38px,#102944 38.5px 42px,transparent 42.5px);filter:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 -1.5px 0 #fff);opacity:1}
 .duo [aria-checked=true] span{opacity:1;font-size:19px}
 .duo [aria-checked=true] span::after{content:" משחק"}
 .duo button:focus-visible{outline:3px dashed var(--ink);outline-offset:4px;border-radius:12px}
 .duo small{align-self:center;font-size:13px;max-width:5.5em;text-align:center;opacity:.75}
 .me{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border:3px solid var(--ink);border-radius:40px;background:var(--cream);box-shadow:0 4px var(--ink)}
-.me img{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:50% 18%;border:3px solid var(--ink);background:var(--sun)}
+.me img{width:52px;height:63px;border:0;border-radius:0;box-shadow:none;object-fit:contain;object-position:50% 100%;background:radial-gradient(circle 26px at 50% calc(100% - 26px),var(--sun) 0 23px,#102944 23.5px 26px,transparent 26.5px)}
 .me p{flex:1;margin:0;line-height:1.15}
 .me p b{display:block;font:400 22px/1.1 var(--display)}
 .me button{min-height:44px;padding:0 16px;border:3px solid var(--ink);border-radius:30px;background:#fff;font-weight:800;cursor:pointer}
-.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:center}
+.games{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start}
 .tv{--c:#87e3ff;display:grid;text-decoration:none;color:inherit;background:var(--c);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px var(--ink);overflow:hidden;transition:translate .1s,box-shadow .1s}
 .tv:active{translate:0 4px;box-shadow:0 2px var(--ink)}
 .tv:focus-visible{outline:3px dashed var(--ink);outline-offset:4px}
 .tv[data-game=run]{--c:#79edc0}.tv[data-game=racing]{--c:#ffad7c}.tv[data-game=battle]{--c:#ffdc65}.tv[data-game=backgammon]{--c:#f7ead2}
-.tv.wide{grid-column:1/-1;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
-.tv.wide canvas{height:100%;min-height:120px;aspect-ratio:auto;object-fit:cover;border-bottom:0;border-inline-start:3px solid var(--ink);order:2}
+.tv.wide{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);height:clamp(112px,17svh,150px)}
+.tv.wide canvas{height:100%;min-height:0;aspect-ratio:auto;object-fit:cover;border-bottom:0;border-inline-start:3px solid var(--ink);order:2}
 .tv.wide span{flex-direction:column;align-items:flex-start;justify-content:center;gap:10px}
-.tv.wide b{font-size:22px}
-.new{justify-self:start;padding:2px 9px;border:2px solid var(--ink);border-radius:10px;background:var(--pole);color:#fff;font:400 14px/1.3 var(--display);font-style:normal}
+.tv.wide b{font-size:20px}
+.tv{position:relative}
+.new{position:absolute;top:8px;inset-inline-end:8px;z-index:1;padding:2px 9px;border:2px solid var(--ink);border-radius:10px;background:var(--pole);color:#fff;font:400 14px/1.3 var(--display);font-style:normal}
 .tv canvas{width:100%;aspect-ratio:4/3;border-bottom:3px solid var(--ink);display:block}
 .tv span{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px 11px 11px}
 .tv div{display:grid;gap:3px}
@@ -147,9 +149,9 @@ h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:cente
 @media (max-height:700px){
   #play{gap:10px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.tv canvas{aspect-ratio:16/9;object-fit:cover}.tv span{padding:7px 10px 9px}
   #play footer{font-size:12px;line-height:1.25}
-  .duo [aria-checked=true] img{width:68px;height:68px}.duo img{width:46px;height:46px}
+  .duo [aria-checked=true] img{width:68px;height:83px;background-image:radial-gradient(circle 34px at 50% calc(100% - 34px),var(--sun) 0 30px,#102944 30.5px 34px,transparent 34.5px)}.duo img{width:46px;height:56px;background-image:radial-gradient(circle 23px at 50% calc(100% - 23px),#dfe6ee 0 20px,#102944 20.5px 23px,transparent 23.5px)}
   .sign{font-size:30px}.games{gap:11px}
-  .tv.wide canvas{min-height:96px}.tv.wide b{font-size:19px}.tv.wide span{gap:6px}
+  .tv.wide b{font-size:18px}.tv.wide span{gap:5px}
   .boardbar .ab-trophy{padding:5px 11px;font-size:14px}
   #pick{gap:10px}#pickTitle{margin-top:8px!important}.ring{width:min(100%,calc(44svh * .9))}.lineup p{display:none}
 }
@@ -165,11 +167,10 @@ h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:cente
     </div>
   </header>
   <nav class="games" aria-label="המשחקים">
-    <a class="tv wide" data-game="backgammon" href="backgammon/"><canvas width="480" height="360"></canvas><span><div><em class="new">חדש</em><b>שש-בש מול הספר</b><small></small></div><i aria-hidden="true">▶</i></span></a>
-    <a class="tv" data-game="flappy" href="flappy/"><canvas width="480" height="360"></canvas><span><div><b>ציפור מספרה</b><small></small></div><i aria-hidden="true">▶</i></span></a>
-    <a class="tv" data-game="run" href="runner/"><canvas width="480" height="360"></canvas><span><div><b>טמפל מספרה</b><small></small></div><i aria-hidden="true">▶</i></span></a>
-    <a class="tv" data-game="racing" href="racing/"><canvas width="480" height="360"></canvas><span><div><b>גבאי רייסינג</b><small></small></div><i aria-hidden="true">▶</i></span></a>
-    <a class="tv" data-game="battle" href="battle/"><canvas width="480" height="360"></canvas><span><div><b>אבן נייר ומספריים</b><small></small></div><i aria-hidden="true">▶</i></span></a>
+    <a class="tv wide" data-game="backgammon" href="backgammon/"><canvas width="480" height="360"></canvas><span><div><em class="new">חדש</em><b>שש-בש</b><small></small></div><i aria-hidden="true">▶</i></span></a>
+    <a class="tv wide" data-game="flappy" href="flappy/"><canvas width="480" height="360"></canvas><span><div><b>ציפור מספרה</b><small></small></div><i aria-hidden="true">▶</i></span></a>
+    <a class="tv wide" data-game="run" href="runner/"><canvas width="480" height="360"></canvas><span><div><b>טמפל מספרה</b><small></small></div><i aria-hidden="true">▶</i></span></a>
+    <a class="tv wide" data-game="racing" href="racing/"><canvas width="480" height="360"></canvas><span><div><b>גבאי רייסינג</b><small></small></div><i aria-hidden="true">▶</i></span></a>
   </nav>
   <footer>העיקר הבריאות והתסרוקת ♥<br><small class="priv">סופרים רק כמה משחקים, בלי שמות ובלי טלפונים</small></footer>
 </section>
