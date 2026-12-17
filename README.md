@@ -33,9 +33,9 @@ npm run test:e2e    # real-browser smoke test (Python Playwright + Chrome)
 
 ## Turning on measurement (free)
 
-1. `cd infra/analytics-worker && npx wrangler d1 create arcade-stats`, paste the id into `wrangler.toml`.
-2. `npx wrangler d1 execute arcade-stats --remote --file=schema.sql`
-3. `npx wrangler secret put REPORT_TOKEN`, then `npx wrangler deploy`.
+1. On your own computer: `bash scripts/setup-analytics.sh` (creates the database, publishes the collector, sets the report password, prints the worker address). Safe to run again.
+2. Commit the updated `infra/analytics-worker/wrangler.toml` (it now holds your database id, which is not a secret).
+3. (the script does the rest of the Cloudflare side)
 4. Put the worker address (`https://<name>.<account>.workers.dev/e`) in `brands/gabay/brand.json` under `analytics.endpoint`, push.
 5. Read numbers: `STATS_URL=https://<worker> STATS_TOKEN=... node scripts/report.mjs 14`
 
