@@ -2,7 +2,9 @@
   "id": "gabay",
   "name": "Barber Arcade — Maspera Gabay",
   "baseUrl": "https://shalevg12.github.io/arcade-platform",
-  "analytics": { "endpoint": "" },
+  "analytics": {
+    "endpoint": "https://arcade-stats.shalevgabay60.workers.dev/e"
+  },
   "theme": {},
   "replace": []
 }

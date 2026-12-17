@@ -14,6 +14,7 @@ res, errors = {}, []
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+    ctx.route('**://*.workers.dev/**', lambda r: r.abort())  # never send test traffic to the real collector
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto(U); pg.wait_for_timeout(1200)
     res['first visit shows the barber pick'] = pg.is_visible('#pick') and not pg.is_visible('#play')
@@ -38,6 +39,7 @@ with sync_playwright() as p:
     res['flappy opens with the same barber'] = pg.evaluate("document.querySelector('[data-hero=avi]')?.getAttribute('aria-pressed')==='true' || localStorage.getItem('arcade:hero')==='avi'")
     # a fresh visitor with an empty save sees friendly empty states
     ctx2 = b.new_context(viewport={'width': 360, 'height': 640}, has_touch=True, is_mobile=True)
+    ctx2.route('**://*.workers.dev/**', lambda r: r.abort())
     q = ctx2.new_page(); q.on('pageerror', lambda e: errors.append(str(e)))
     q.goto(U); q.wait_for_timeout(1000); q.click('.fighter[data-who=avi]'); q.wait_for_timeout(2200)
     res['empty state says not played yet'] = all(q.inner_text(f'.tv[data-game={g}] small') == 'עוד לא שיחקת' for g in ['flappy', 'run', 'racing', 'battle'])

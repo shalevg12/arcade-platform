@@ -15,6 +15,7 @@ res = {}
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     ctx = b.new_context(viewport={'width': 390, 'height': 800}, has_touch=True, is_mobile=True)
+    ctx.route('**://*.workers.dev/**', lambda r: r.abort())  # never send test traffic to the real collector
     errors = []
     def page(path):
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))

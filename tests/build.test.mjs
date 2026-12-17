@@ -52,8 +52,10 @@ test('tests and dev-only folders are not published', () => {
   for (const g of Object.values(GAMES)) assert.equal(existsSync(join(site, g.path, 'tests')), false, g.dir);
 });
 
-test('empty analytics endpoint means no network reporting is configured', () => {
-  assert.match(read('index.html'), /data-endpoint=""/);
+test('the portal reports to the endpoint configured in the brand (empty means none)', () => {
+  const html = read('index.html');
+  assert.ok(html.includes(`data-endpoint="${brand.analytics.endpoint || ''}"`));
+  if (brand.analytics.endpoint) assert.match(brand.analytics.endpoint, /^https:\/\/.+\/e$/);
 });
 
 test('brand theme and replace options work and are validated', () => {
