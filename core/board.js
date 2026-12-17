@@ -16,10 +16,11 @@
   const BRAND = (statsTag && statsTag.dataset.brand) || 'gabay';
   const FACES = me ? new URL('faces/', me.src).href : 'core/faces/';
   const GAMES = {
-    flappy: { name: 'ציפור מספרה', unit: '' },
-    runner: { name: 'טמפל מספרה', unit: '' },
-    racing: { name: 'גבאי רייסינג', unit: ' מ׳' },
-    battle: { name: 'אבן נייר ומספריים', unit: ' ניצחונות', short: 'אבן נייר' }
+    flappy: { name: 'ציפור מספרה', unit: '', short: 'ציפור' },
+    runner: { name: 'טמפל מספרה', unit: '', short: 'טמפל' },
+    racing: { name: 'גבאי רייסינג', unit: ' מ׳', short: 'רייסינג' },
+    battle: { name: 'אבן נייר ומספריים', unit: ' ניצחונות', short: 'אבן נייר', weekly: true },
+    backgammon: { name: 'שש-בש', unit: ' נקודות', weekly: true }
   };
   const NICK = 'arcade:nick', BIDKEY = 'arcade:bid';
   const store = {
@@ -52,13 +53,14 @@
     if (value === undefined) return m[game] || 0;
     m[game] = Math.max(m[game] || 0, value); store.set('arcade:published', JSON.stringify(m));
   }
-  // Battle: wins this week on this phone are the score.
-  function weeklyWins(add) {
-    let m = {}; try { m = JSON.parse(store.get('arcade:battleWins') || '{}'); } catch (e) { /* fresh */ }
+  // Battle and shesh-besh: what this phone won this week is the score (shesh-besh: 1 a win, 2 for mars).
+  function weeklyTotal(game, add) {
+    const key = 'arcade:weekly:' + game;
+    let m = {}; try { m = JSON.parse(store.get(key) || '{}'); } catch (e) { /* fresh */ }
     const wk = weekOf();
-    if (m.week !== wk) m = { week: wk, wins: 0 };
-    if (add) { m.wins += add; store.set('arcade:battleWins', JSON.stringify(m)); }
-    return m.wins;
+    if (m.week !== wk) m = { week: wk, total: 0 };
+    if (add) { m.total += add; store.set(key, JSON.stringify(m)); }
+    return m.total;
   }
 
   const css = `
@@ -80,8 +82,8 @@
 .ab-sheet h2{margin:0;font:400 26px/1.1 'Secular One',Rubik,sans-serif}
 .ab-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .ab-x{width:40px;height:40px;border:3px solid #102944;border-radius:50%;background:#fff;font-size:20px;cursor:pointer;color:#102944}
-.ab-tabs{display:flex;gap:6px;margin:12px 0 4px}
-.ab-tabs button{flex:1;padding:8px 4px;border:2px solid #102944;border-radius:14px;background:#fff;font:inherit;font-size:14px;color:#102944;cursor:pointer}
+.ab-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.ab-tabs button{flex:1 1 auto;padding:8px 6px;border:2px solid #102944;border-radius:14px;background:#fff;font:inherit;font-size:14px;color:#102944;cursor:pointer}
 .ab-tabs [aria-selected=true]{background:#102944;color:#fff}
 .ab-sub{margin:6px 0 12px;font-size:15px}
 .ab-you{display:flex;align-items:baseline;gap:8px;margin:10px 0;font-size:17px}.ab-you b{font:400 34px/1 'Secular One',Rubik,sans-serif}
@@ -212,7 +214,7 @@
     async function load(g) {
       panel.querySelectorAll('[data-game]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.game === g)));
       body.innerHTML = '<p class="ab-sub">טוען…</p>';
-      try { const d = await fetchTop(g); if (sheet) body.innerHTML = rows(g, d) + (g === 'battle' ? '<p class="ab-note">כאן סופרים ניצחונות השבוע.</p>' : ''); }
+      try { const d = await fetchTop(g); if (sheet) body.innerHTML = rows(g, d) + (g === 'battle' ? '<p class="ab-note">כאן סופרים ניצחונות השבוע.</p>' : g === 'backgammon' ? '<p class="ab-note">ניצחון שווה נקודה, מארס שתיים.</p>' : ''); }
       catch (e) { body.innerHTML = '<p class="ab-sub">אין חיבור לטבלה כרגע. נסו שוב עוד רגע.</p>'; }
     }
     wire(panel, { tab: b => load(b.dataset.game) });
@@ -222,20 +224,20 @@
   function over(o) {
     if (!API || !o || !GAMES[o.game]) return;
     const game = o.game, hero = o.hero === 'koko' ? 'koko' : 'avi';
-    const score = game === 'battle' ? weeklyWins(o.won ? 1 : 0) : Math.round(o.score);
+    const score = GAMES[game].weekly ? weeklyTotal(game, o.won ? (o.points || 1) : 0) : Math.round(o.score);
     pending = { ...o };
     if (!(score >= 1)) return;
     const mine = published(game);
     if (score <= mine) {   // nothing new to publish this week: just a way to look at the table
       showPill('🏆 לטבלה השבועית', o.into, () => open(game)); pill.classList.add('ab-done'); return;
     }
-    const label = game === 'battle' ? `🏆 לפרסם ${score} ניצחונות השבוע` : `🏆 לפרסם בטבלה (${fmt(game, score)})`;
+    const label = GAMES[game].weekly ? `🏆 לפרסם ${fmt(game, score)} השבוע` : `🏆 לפרסם בטבלה (${fmt(game, score)})`;
     showPill(label, o.into, () => (store.get(NICK) ? publish(game, score, hero) : form(game, score, hero)));
     // Like the arcades: if the score makes the top 10, say so.
     fetchTop(game).then(d => {
       if (pending?.game !== game || !pill) return;
       const t = d.top || [];
-      if (t.length < 10 || score > t[t.length - 1].score) { pill.textContent = game === 'battle' ? `🏆 טופ 10 עם ${score} ניצחונות! לפרסם` : '🏆 נכנסת לטופ 10! לפרסם'; pill.classList.add('ab-hot'); }
+      if (t.length < 10 || score > t[t.length - 1].score) { pill.textContent = GAMES[game].weekly ? `🏆 טופ 10 עם ${fmt(game, score)}! לפרסם` : '🏆 נכנסת לטופ 10! לפרסם'; pill.classList.add('ab-hot'); }
     }).catch(() => { /* offline: keep the plain label */ });
   }
   function hide() { pending = null; hidePill(); close(); }

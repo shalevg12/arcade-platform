@@ -126,7 +126,12 @@ h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:cente
 .tv{--c:#87e3ff;display:grid;text-decoration:none;color:inherit;background:var(--c);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px var(--ink);overflow:hidden;transition:translate .1s,box-shadow .1s}
 .tv:active{translate:0 4px;box-shadow:0 2px var(--ink)}
 .tv:focus-visible{outline:3px dashed var(--ink);outline-offset:4px}
-.tv[data-game=run]{--c:#79edc0}.tv[data-game=racing]{--c:#ffad7c}.tv[data-game=battle]{--c:#ffdc65}
+.tv[data-game=run]{--c:#79edc0}.tv[data-game=racing]{--c:#ffad7c}.tv[data-game=battle]{--c:#ffdc65}.tv[data-game=backgammon]{--c:#f7ead2}
+.tv.wide{grid-column:1/-1;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.tv.wide canvas{height:100%;min-height:120px;aspect-ratio:auto;object-fit:cover;border-bottom:0;border-inline-start:3px solid var(--ink);order:2}
+.tv.wide span{flex-direction:column;align-items:flex-start;justify-content:center;gap:10px}
+.tv.wide b{font-size:22px}
+.new{justify-self:start;padding:2px 9px;border:2px solid var(--ink);border-radius:10px;background:var(--pole);color:#fff;font:400 14px/1.3 var(--display);font-style:normal}
 .tv canvas{width:100%;aspect-ratio:4/3;border-bottom:3px solid var(--ink);display:block}
 .tv span{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px 11px 11px}
 .tv div{display:grid;gap:3px}
@@ -144,6 +149,7 @@ h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:cente
   #play footer{font-size:12px;line-height:1.25}
   .duo [aria-checked=true] img{width:68px;height:68px}.duo img{width:46px;height:46px}
   .sign{font-size:30px}.games{gap:11px}
+  .tv.wide canvas{min-height:96px}.tv.wide b{font-size:19px}.tv.wide span{gap:6px}
   .boardbar .ab-trophy{padding:5px 11px;font-size:14px}
   #pick{gap:10px}#pickTitle{margin-top:8px!important}.ring{width:min(100%,calc(44svh * .9))}.lineup p{display:none}
 }
@@ -159,6 +165,7 @@ h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:cente
     </div>
   </header>
   <nav class="games" aria-label="המשחקים">
+    <a class="tv wide" data-game="backgammon" href="backgammon/"><canvas width="480" height="360"></canvas><span><div><em class="new">חדש</em><b>שש-בש מול הספר</b><small></small></div><i aria-hidden="true">▶</i></span></a>
     <a class="tv" data-game="flappy" href="flappy/"><canvas width="480" height="360"></canvas><span><div><b>ציפור מספרה</b><small></small></div><i aria-hidden="true">▶</i></span></a>
     <a class="tv" data-game="run" href="runner/"><canvas width="480" height="360"></canvas><span><div><b>טמפל מספרה</b><small></small></div><i aria-hidden="true">▶</i></span></a>
     <a class="tv" data-game="racing" href="racing/"><canvas width="480" height="360"></canvas><span><div><b>גבאי רייסינג</b><small></small></div><i aria-hidden="true">▶</i></span></a>
@@ -289,9 +296,35 @@ const scenes = {
     c.save(); c.translate(180, 96); c.scale(-k, k); c.font = '60px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(HANDS[n], 0, 0); c.restore();
     c.font = '26px "Secular One",system-ui'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = INK; c.fillStyle = '#fff';
     c.strokeText('VS', 122, 40); c.fillText('VS', 122, 40);
+  },
+  backgammon(c, t) {
+    c.fillStyle = '#7a4a2a'; c.fillRect(0, 0, 240, 180);
+    c.fillStyle = '#f7ead2'; c.fillRect(6, 6, 228, 168);
+    for (let i = 0; i < 6; i++) {           // points along the top and bottom
+      const x = 10 + i * 37;
+      c.fillStyle = i % 2 ? '#d8b07a' : '#ff5a4e';
+      c.beginPath(); c.moveTo(x, 6); c.lineTo(x + 34, 6); c.lineTo(x + 17, 62); c.fill();
+      c.fillStyle = i % 2 ? '#ff5a4e' : '#d8b07a';
+      c.beginPath(); c.moveTo(x, 174); c.lineTo(x + 34, 174); c.lineTo(x + 17, 118); c.fill();
+    }
+    const disc = (x, y, col) => { c.beginPath(); c.arc(x, y, 11, 0, 7); c.fillStyle = col; c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); };
+    const mine = who() === 'avi' ? '#1bb89b' : '#305dae', theirs = who() === 'avi' ? '#305dae' : '#1bb89b';
+    [[27, 17], [27, 39], [101, 17]].forEach(([x, y]) => disc(x, y, theirs));
+    [[175, 163], [175, 141], [64, 163]].forEach(([x, y]) => disc(x, y, mine));
+    cast.draw(c, who(), 'host', 186, 150, .62, t);
+    const ph = (t * .7) % 1, rolling = ph < .35;   // dice tumble, then settle
+    const faces = rolling ? [1 + Math.floor(t * 17) % 6, 1 + Math.floor(t * 13 + 3) % 6] : [6, 5];
+    const PIP = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+    faces.forEach((f, i) => {
+      c.save(); c.translate(70 + i * 40, 90); c.rotate(rolling ? Math.sin(t * 20 + i) * .5 : (i ? .12 : -.1));
+      c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.roundRect(-15, -15, 30, 30, 6); c.fill(); c.stroke();
+      c.fillStyle = INK; for (const [dx, dy] of PIP[f]) { c.beginPath(); c.arc(dx * 7, dy * 7, 2.8, 0, 7); c.fill(); }
+      c.restore();
+    });
+    if (!rolling) { c.font = '22px "Secular One",system-ui'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = INK; c.fillStyle = '#ffcf3d'; c.strokeText('שש-בש!', 90, 132); c.fillText('שש-בש!', 90, 132); }
   }
 };
-const SPOT = { flappy: [84, 90], run: [120, 125], racing: [112, 70], battle: [66, 112] };
+const SPOT = { flappy: [84, 90], run: [120, 125], racing: [112, 70], battle: [66, 112], backgammon: [186, 100] };
 let swapAt = -9;
 const tvs = [...document.querySelectorAll('.tv')].map(el => {
   const ctx = el.querySelector('canvas').getContext('2d'); ctx.scale(2, 2);
@@ -305,7 +338,8 @@ const BESTS = {
   flappy: w => { const n = num(read('flappyBarberV1')?.best?.[w]); return n ? 'השיא שלך: ' + n : ''; },
   run: w => { const d = read('barber-run-v1'); const n = num(w === 'avi' ? d?.bestAvi : d?.bestKoko); return n ? 'השיא שלך: ' + n : ''; },
   racing: w => { const d = read('gabayRacing:v1'); const n = d?.rules === 'chair-1' ? num(d.best?.[w === 'avi' ? 0 : 1]) : 0; return n ? 'השיא שלך: ' + n + ' מ׳' : ''; },
-  battle: () => { const d = read('barber-battle-v1'); const n = num(d?.accounts?.find(a => a.phone === d.active)?.wins); return n ? n + ' ניצחונות' : ''; }
+  battle: () => { const d = read('barber-battle-v1'); const n = num(d?.accounts?.find(a => a.phone === d.active)?.wins); return n ? n + ' ניצחונות' : ''; },
+  backgammon: () => { const n = num(read('arcade:weekly:backgammon')?.total); return n ? 'השבוע: ' + n + ' נקודות' : ''; }
 };
 function paintBests() {
   for (const v of tvs) {

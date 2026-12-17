@@ -13,7 +13,8 @@ export const GAMES = {
   battle:  { dir: 'battle',  path: 'battle/', legacy: 'barber-battle' },
   flappy:  { dir: 'flappy',  path: 'flappy/', legacy: 'flappyBarber' },
   runner:  { dir: 'runner',  path: 'runner/', legacy: 'templeRunMaspera' },
-  racing:  { dir: 'racing',  path: 'racing/', legacy: 'gabay-racing' }
+  racing:  { dir: 'racing',  path: 'racing/', legacy: 'gabay-racing' },
+  backgammon: { dir: 'backgammon', path: 'backgammon/', legacy: 'shesh-besh-none' }
 };
 const TEXT = new Set(['.html', '.js', '.css', '.json', '.svg', '.webmanifest']);
 const SKIP_DIRS = new Set(['tests', 'node_modules', '.git', '.github', 'scripts']);

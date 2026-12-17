@@ -62,9 +62,10 @@ const score = { brand: 'gabay', game: 'flappy', bid: 'abcdef0123456789abcd', nic
 
 test('leaderboard accepts a nickname and a plausible score, rejects the rest', () => {
   assert.deepEqual(cleanScore(score), score);
+  assert.ok(cleanScore({ ...score, game: 'backgammon', score: 12 }), 'shesh-besh points are accepted');
   assert.equal(cleanNick('  Dani  K '), 'Dani K');
   for (const bad of ['a', 'x'.repeat(15), 'http://x.co', '0541234567', 'זונה123', '<b>', '']) assert.equal(cleanNick(bad), null, bad);
-  for (const bad of [{ ...score, score: 0 }, { ...score, score: 1000 }, { ...score, game: 'battle', score: 501 }, { ...score, game: 'pong' }, { ...score, hero: 'x' }, { ...score, bid: 'short' }, { ...score, nick: 'f u c k' }])
+  for (const bad of [{ ...score, score: 0 }, { ...score, score: 1000 }, { ...score, game: 'battle', score: 501 }, { ...score, game: 'backgammon', score: 1001 }, { ...score, game: 'pong' }, { ...score, hero: 'x' }, { ...score, bid: 'short' }, { ...score, nick: 'f u c k' }])
     assert.equal(cleanScore(bad), null, JSON.stringify(bad));
 });
 

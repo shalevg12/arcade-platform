@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102944">
+  <meta name="description" content="שש-בש מול הספר: אבי או קוקו מחכים לכם ליד הלוח. משחק קלאסי להעביר את ההמתנה במספרה.">
+  <meta property="og:title" content="שש-בש מול הספר">
+  <meta property="og:description" content="קוביות הוגנות, ספר שלא סותם את הפה. מי מנצח?">
+  <title>שש-בש מול הספר | משחקי המספרה</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&family=Secular+One&display=swap">
+  <link rel="stylesheet" href="assets/table.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a class="back" href="../">→ לכל המשחקים</a>
+    <h1>שש-בש</h1>
+    <div class="tools">
+      <button class="icon" id="helpBtn" type="button" aria-label="איך משחקים">?</button>
+      <button class="ab-trophy ab-icon" data-board="backgammon" type="button" aria-label="הטבלה השבועית" hidden>🏆</button>
+    </div>
+  </header>
+
+  <section class="opp" aria-label="היריב">
+    <img id="oppFace" src="../core/faces/koko.webp" alt="">
+    <div class="who"><b id="oppName">קוקו</b><small id="oppOff">הוציא 0</small></div>
+    <p class="bubble" id="bubble" role="status" aria-live="polite"></p>
+    <div class="dice" id="oppDice" aria-label="הקוביות של הספר"></div>
+  </section>
+
+  <div class="table" id="tableBox">
+    <canvas id="board" aria-label="לוח השש-בש"></canvas>
+  </div>
+
+  <section class="me" aria-label="התור שלך">
+    <button class="tool" id="undoBtn" type="button" aria-label="ביטול מהלך" disabled>↶</button>
+    <div class="dice" id="myDice" aria-label="הקוביות שלך"></div>
+    <button class="cta" id="rollBtn" type="button">🎲 לגלגל</button>
+    <button class="cta done" id="doneBtn" type="button" hidden>סיום התור ✓</button>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </section>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="card" id="card" role="dialog" aria-modal="true" aria-labelledby="cardTitle"></div>
+</div>
+
+<script src="assets/engine.js"></script>
+<script src="assets/ai.js"></script>
+<script src="assets/table.js"></script>
+</body>
+</html>

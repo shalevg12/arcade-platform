@@ -72,3 +72,12 @@ To remove a rude nickname: open `<worker>/top?brand=gabay&game=flappy`, note the
 `<worker>/hide?token=<STATS_REPORT_TOKEN>&id=<id>`.
 
 Changes to `infra/analytics-worker/` on main deploy themselves (the **Set up analytics** workflow runs on push; it can also be run by hand).
+
+
+## Shesh-besh (games/backgammon)
+
+Standard backgammon rules, no doubling cube, fair dice (`crypto.getRandomValues`). You play as your barber; the other
+barber is the opponent. `assets/engine.js` holds the rules (no DOM, tested in `tests/backgammon.test.mjs`, including
+300 random full games), `assets/ai.js` the barber's choices (scores every end position: race, safety, points, primes,
+hits), `assets/table.js` the board. Portrait board: points run down both sides, the bar across the middle is a barber
+pole. Tap a checker to light up where it can go, or drag it. Weekly table: 1 point a win, 2 for mars.

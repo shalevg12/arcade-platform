@@ -34,10 +34,10 @@ with sync_playwright() as p:
     pg.goto(BASE); pg.evaluate("localStorage.setItem('arcade:hero','avi')"); pg.goto(BASE); pg.wait_for_timeout(800)
     check('portal: the weekly table button sits at the top', pg.locator('.boardbar [data-board]').is_visible())
     pg.click('.boardbar [data-board]'); pg.wait_for_selector('.ab-list li')
-    check('the table has a tab for every game, battle included', pg.locator('.ab-tabs [role=tab]').count() == 4 and 'רון' in pg.inner_text('.ab-list'))
+    check('the table has a tab for every game, battle and shesh-besh included', pg.locator('.ab-tabs [role=tab]').count() == 5 and 'רון' in pg.inner_text('.ab-list'))
     pg.screenshot(path='/tmp/shots/board_portal.png'); pg.click('.ab-x')
 
-    for g in ['flappy', 'runner', 'racing', 'battle']:
+    for g in ['flappy', 'runner', 'racing', 'battle', 'backgammon']:
         pg.goto(BASE + g + '/'); pg.wait_for_timeout(900)
         btn = pg.locator(f'[data-board="{g}"]')
         ok = btn.count() == 1 and btn.is_visible()
@@ -66,6 +66,9 @@ with sync_playwright() as p:
     pg.goto(BASE + 'battle/'); pg.wait_for_timeout(900)
     pg.evaluate("ArcadeBoard.over({game:'battle',won:true,hero:'avi',into:null})"); pg.wait_for_selector('.ab-pill')
     check('battle: a win offers to publish this week\'s wins', 'ניצחונות' in pg.inner_text('.ab-pill'))
+    pg.goto(BASE + 'backgammon/'); pg.wait_for_timeout(900)
+    pg.evaluate("ArcadeBoard.over({game:'backgammon',won:true,points:2,hero:'avi',into:null})"); pg.wait_for_selector('.ab-pill')
+    check('shesh-besh: a mars win offers to publish 2 points', '2 נקודות' in pg.inner_text('.ab-pill'))
     check('no page errors', not errors)
     b.close()
 sys.exit(1 if fails else 0)

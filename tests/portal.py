@@ -43,7 +43,10 @@ with sync_playwright() as p:
     q = ctx2.new_page(); q.on('pageerror', lambda e: errors.append(str(e)))
     q.goto(U); q.wait_for_timeout(1000); q.click('.fighter[data-who=avi]'); q.wait_for_timeout(2200)
     res['empty state says not played yet'] = all(q.inner_text(f'.tv[data-game={g}] small') == 'עוד לא שיחקת' for g in ['flappy', 'run', 'racing', 'battle'])
-    res['fits one screen on 360x640'] = q.evaluate("document.documentElement.scrollHeight<=window.innerHeight+2")
+    # Five games no longer fit one screen: the new game is on top, and a cut-off row shows there is more below.
+    res['360x640: the new game is fully visible on the first screen'] = q.evaluate("(()=>{const r=document.querySelector('.tv.wide').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()")
+    res['360x640: a cut-off row hints there is more to scroll'] = q.evaluate("(()=>{const r=[...document.querySelectorAll('.tv')].at(-1).getBoundingClientRect();return r.top<innerHeight&&r.bottom>innerHeight})()") or q.evaluate("[...document.querySelectorAll('.tv')].some(t=>{const r=t.getBoundingClientRect();return r.top<innerHeight&&r.bottom>innerHeight})")
+    res['shesh-besh card opens the game'] = q.get_attribute('.tv.wide', 'href') == 'backgammon/'
     q.screenshot(path=str(SHOTS / 'portal_small_empty.png'))
     res['no page errors'] = not errors
     for e in errors[:4]: print('  ', e)

@@ -52,8 +52,8 @@ SELECT brand, game, ROUND(AVG(m) / 1000.0) AS avg_session_seconds, COUNT(*) AS s
 
 // ---------- weekly leaderboard ----------
 // Highest plausible score per game, so a forged request can't put a silly number on top.
-// battle counts the week's wins on that phone.
-export const BOARDS = { flappy: 999, runner: 200000, racing: 50000, battle: 500 };
+// battle and backgammon count the week's wins on that phone (backgammon: 1 a win, 2 for mars).
+export const BOARDS = { flappy: 999, runner: 200000, racing: 50000, battle: 500, backgammon: 1000 };
 const BID = /^[a-f0-9]{16,64}$/;
 const HEROES = new Set(['avi', 'koko']);
 // Words that never go on a screen in a barbershop. Short list on purpose; the owner can hide anything else.

@@ -1,0 +1,72 @@
+:root{--ink:#102944;--cream:#fffef6;--sun:#ffcf3d;--pole:#ff5a4e;--avi:#1bb89b;--koko:#305dae;--wood:#7a4a2a;--display:"Secular One",system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{color:var(--ink);font:500 16px/1.35 Rubik,system-ui,sans-serif;background:#fff3dd;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{display:grid;grid-template-rows:auto auto 1fr auto;height:100svh;max-width:520px;margin:0 auto;padding:max(8px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom))}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{margin:0;font:400 24px/1 var(--display)}
+.back{padding:8px 12px;border:3px solid var(--ink);border-radius:18px;background:#fff;color:var(--ink);text-decoration:none;font-weight:800;font-size:14px;box-shadow:0 3px var(--ink)}
+.tools{display:flex;gap:6px}
+.icon{width:44px;height:44px;border:3px solid var(--ink);border-radius:50%;background:#fff;font:400 20px var(--display);box-shadow:0 3px var(--ink)}
+
+/* the barber */
+.opp{position:relative;display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:10px;margin:8px 0 6px}
+.opp img{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:50% 18%;border:3px solid var(--ink);background:#dfe6ee}
+.who{display:grid;line-height:1.1}.who b{font:400 20px var(--display)}.who small{font-size:13px;opacity:.75}
+.bubble{justify-self:start;margin:0;padding:6px 11px;border:3px solid var(--ink);border-radius:16px 4px 16px 16px;
+  background:#fff;font-weight:800;font-size:14px;line-height:1.2;box-shadow:0 3px var(--ink);opacity:0;translate:0 6px;transition:opacity .2s,translate .2s;pointer-events:none;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bubble.show{opacity:1;translate:0 0}
+
+/* dice */
+.dice{display:flex;gap:6px;align-items:center;min-height:40px}
+.die{position:relative;width:38px;height:38px;border:3px solid var(--ink);border-radius:10px;background:#fff;box-shadow:0 3px var(--ink);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:4px}
+.die i{width:7px;height:7px;border-radius:50%;background:var(--ink);place-self:center}
+.die.used{opacity:.28;box-shadow:none;translate:0 3px}
+.die.rolling{animation:tumble .12s linear infinite}
+.opp .die{width:32px;height:32px;padding:3px}
+.times{font:400 18px var(--display)}.opp .die i{width:6px;height:6px}
+@keyframes tumble{50%{rotate:14deg}}
+
+/* board */
+.table{position:relative;min-height:0}
+#board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+
+/* my bar */
+.me{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"undo dice btn" "status status status";align-items:center;gap:6px 10px;padding-top:8px}
+.me .dice{grid-area:dice;justify-content:center}
+.tool{grid-area:undo;width:48px;height:48px;border:3px solid var(--ink);border-radius:50%;background:#fff;font-size:24px;box-shadow:0 3px var(--ink)}
+.tool:disabled{opacity:.3;box-shadow:none}
+.cta{grid-area:btn;padding:11px 18px;border:3px solid var(--ink);border-radius:22px;background:var(--sun);font:400 20px/1 var(--display);box-shadow:0 4px var(--ink);white-space:nowrap}
+.cta:disabled{opacity:.5}
+.cta.go{animation:nudge 1.4s ease-in-out infinite}
+.done{background:#7ff0b0}
+@keyframes nudge{0%,60%,100%{translate:0 0}70%{translate:0 -6px}80%{translate:0 0}88%{translate:0 -3px}}
+.status{grid-area:status;margin:0;min-height:1.3em;text-align:center;font-size:14px;font-weight:800}
+:focus-visible{outline:3px dashed var(--pole);outline-offset:3px}
+
+/* end card / help */
+.overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:#10294499}
+.card{width:min(100%,400px);max-height:90svh;overflow:auto;padding:22px 20px;border:4px solid var(--ink);border-radius:26px;background:var(--cream);text-align:center;box-shadow:0 8px var(--ink)}
+.card h2{margin:0 0 6px;font:400 32px/1.1 var(--display)}
+.card p{margin:6px 0}
+.card .face{width:96px;height:96px;border-radius:50%;object-fit:cover;object-position:50% 18%;border:4px solid var(--ink)}
+.card .row{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:14px}
+.card .row .ab-pill{order:2;margin:0;justify-content:center}.card .row .ghost{order:3}
+.card .cta{width:100%}
+.card .ghost{padding:10px;border:0;background:none;text-decoration:underline;font-weight:800}
+.card ul{margin:8px 0;padding-inline-start:20px;text-align:start}
+.card li{margin:5px 0}
+.card .score{font:400 46px/1 var(--display)}
+
+@media (max-height:700px){
+  .opp{margin:4px 0 2px}.opp img{width:42px;height:42px}
+  .top h1{font-size:20px}.back{padding:6px 10px}.icon{width:38px;height:38px}
+  .cta{padding:9px 14px;font-size:18px}.tool{width:42px;height:42px}
+  .die{width:34px;height:34px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
