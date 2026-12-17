@@ -5,7 +5,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 SHOTS = pathlib.Path(os.environ.get('SHOTS', '/tmp/arcade-shots'))
 subprocess.run(['node', 'scripts/build.mjs', 'gabay'], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
-h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT / 'dist' / 'gabay')); h.log_message = lambda *a: None
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+h = functools.partial(Quiet, directory=str(ROOT / 'dist' / 'gabay'))
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 8769), h); threading.Thread(target=srv.serve_forever, daemon=True).start()
 U = 'http://127.0.0.1:8769/'
 SHOTS.mkdir(exist_ok=True)

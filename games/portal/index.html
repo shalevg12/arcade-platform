@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#e6f8ff">
+  <meta name="theme-color" content="#fff7e9">
   <meta name="description" content="מספרת גבאי — משחקי המספרה של אבי וקוקו! בוחרים גבאי רייסינג, ציפור מספרה, טמפל מספרה או אבן נייר ומספריים ומתחילים לשחק.">
   <meta property="og:title" content="מספרת גבאי 🎮 | המשחקים של אבי וקוקו">
   <meta property="og:description" content="מי נוהג ככה?! אבי וקוקו עולים על כיסאות המרוץ בגבאי רייסינג. בואו לשחק בכל ארבעת משחקי המספרה!">
@@ -24,65 +24,329 @@
   <meta name="twitter:image:alt" content="אבי וקוקו על כיסאות מרוץ במספרת גבאי — גבאי רייסינג, ציפור מספרה, טמפל מספרה ואבן נייר ומספריים">
   <link rel="canonical" href="https://shalevg12.github.io/barberPortal/">
   <title>מספרת גבאי | המשחקים של אבי וקוקו</title>
-  <link rel="stylesheet" href="assets/shop.css">
-  <script defer src="assets/barbers.js"></script>
-  <script defer src="assets/welcome.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&family=Secular+One&display=swap">
+<script src="assets/barbers.js"></script>
+<style>
+:root{--ink:#102944;--cream:#fffef6;--sun:#ffcf3d;--pole:#ff5a4e;--avi:#1bb89b;--koko:#305dae;--display:"Secular One",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{color:var(--ink);font:500 16px/1.4 Rubik,system-ui,sans-serif;background:#fff7e9;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+.awning{position:fixed;inset:0 0 auto;z-index:5;height:calc(26px + env(safe-area-inset-top));background:url(assets/awning.svg) center bottom/56px 26px repeat-x,#fff7e9;pointer-events:none}
+.step{max-width:520px;margin:auto;min-height:100dvh;padding:calc(34px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:center}
+.sign{display:table;margin:0 auto;padding:.16em .6em .26em;border:4px solid #fff;border-radius:.7em;background:var(--ink);color:#fff;box-shadow:0 0 0 3px var(--ink),0 7px 0 3px var(--ink);
+  font:400 clamp(30px,9vw,44px)/1.05 var(--display);transform:rotate(-2deg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-  <div class="page">
-    <header>
-      <div class="hosts" aria-hidden="true">
-        <img id="avi" src="core/faces/avi.webp" alt="">
-        <img id="koko" src="core/faces/koko.webp" alt="">
-        <canvas id="duo" width="780" height="528"></canvas>
-      </div>
-      <p class="greeting">מי הבא בתור?</p>
-      <h1>משחקי המספרה</h1>
-      <p class="subtitle">אבי × קוקו</p>
-    </header>
-    <main id="games" aria-label="בחירת משחק">
-      <a class="game-link" data-theme="racing" href="https://shalevg12.github.io/gabay-racing/"><span class="game-icon" aria-hidden="true"></span><span class="game-label">גבאי רייסינג<small>מי נוהג ככה?!</small></span><span class="arrow" aria-hidden="true">←</span></a>
-      <a class="game-link" data-theme="flappy" href="https://shalevg12.github.io/flappyBarber/"><span class="game-icon" aria-hidden="true">🐤</span><span class="game-label">ציפור מספרה<small>נגיעה אחת ועפים</small></span><span class="arrow" aria-hidden="true">←</span></a>
-      <a class="game-link" data-theme="run" href="https://shalevg12.github.io/templeRunMaspera/"><span class="game-icon" aria-hidden="true">🏃</span><span class="game-label">טמפל מספרה<small>קופצים, מחליקים ואוספים</small></span><span class="arrow" aria-hidden="true">←</span></a>
-      <a class="game-link" data-theme="battle" href="https://shalevg12.github.io/barber-battle/"><span class="game-icon" aria-hidden="true">✌️</span><span class="game-label">אבן נייר ומספריים<small>מי הראשון שיגיע לשלוש?</small></span><span class="arrow" aria-hidden="true">←</span></a>
-    </main>
+<div class="awning"></div>
 
-    <footer>העיקר הבריאות והתסרוקת <span class="footer-heart">♥</span></footer>
+<!-- STEP 1: choose your barber -->
+<style>
+#pick{display:grid;grid-template-rows:auto 1fr auto;gap:12px}
+#pick header p{margin:6px 0 0;text-align:center;font-size:16px}
+.ring{position:relative;display:flex;border:4px solid var(--ink);border-radius:30px;overflow:hidden;box-shadow:0 8px var(--ink);min-height:420px}
+.fighter{flex:1 1 0;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:10px;
+  padding:0 8px 16px;border:0;cursor:pointer;transition:flex-grow .5s cubic-bezier(.5,0,.2,1),opacity .4s;overflow:hidden}
+.fighter[data-who=avi]{background:radial-gradient(circle at 50% 40%,#7ff0d4,var(--avi) 70%)}
+.fighter[data-who=koko]{background:radial-gradient(circle at 50% 40%,#8fb6ff,var(--koko) 70%)}
+.fighter canvas{position:absolute;inset:0 0 70px;width:100%;height:calc(100% - 70px);pointer-events:none}
+.plate{position:relative;display:grid;justify-items:center;width:100%;max-width:170px;padding:6px 8px 8px;border:3px solid var(--ink);border-radius:16px;background:var(--cream);box-shadow:0 4px var(--ink)}
+.plate b{font:400 28px/1 var(--display)}
+.plate small{font-size:14px}
+.cta{position:relative;padding:8px 18px;border:3px solid var(--ink);border-radius:30px;background:var(--sun);box-shadow:0 4px var(--ink);font:400 18px/1 var(--display);animation:nudge 1.6s ease-in-out infinite}
+.fighter[data-who=koko] .cta{animation-delay:.8s}
+@keyframes nudge{0%,60%,100%{translate:0 0}70%{translate:0 -7px}80%{translate:0 0}88%{translate:0 -3px}}
+.fighter:focus-visible{outline:4px dashed var(--cream);outline-offset:-10px}
+.fighter.chosen{flex-grow:4}.fighter.chosen .cta{animation:none;background:#fff}
+.fighter.out{flex-grow:0;padding:0;opacity:0}
+/* the barber pole that splits the stage */
+.divider{position:relative;z-index:2;flex:0 0 22px;border-inline:3px solid var(--ink);background:repeating-linear-gradient(-35deg,var(--pole) 0 12px,#fff 12px 24px);background-size:100% 200%;animation:spin 2.4s linear infinite;transition:flex-basis .4s,opacity .3s}
+@keyframes spin{to{background-position:0 -68px}}
+.ring.done .divider{flex-basis:0;opacity:0;border:0}
+.vs{position:absolute;z-index:3;top:42%;left:50%;translate:-50% -50%;width:58px;height:58px;display:grid;place-items:center;border:3px solid var(--ink);border-radius:50%;background:var(--sun);font:400 22px var(--display);box-shadow:0 4px var(--ink);transition:scale .3s}
+.ring.done .vs{scale:0}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#pick footer{text-align:center;font-size:14px}
+</style>
+<section class="step" id="pick" aria-labelledby="pickTitle">
+  <header>
+    <h1 class="sign">משחקי המספרה</h1>
+    <h2 id="pickTitle" style="margin-top:16px">בחרו ספר</h2>
+    <p>הספר שתבחרו ישחק איתכם בכל המשחקים</p>
+  </header>
+  <div class="ring" id="ring">
+    <button class="fighter" data-who="avi" aria-label="לבחור באבי, ספר נשים">
+      <canvas width="400" height="700"></canvas>
+      <span class="plate"><b>אבי</b><small>ספר נשים</small></span>
+      <span class="cta">לבחור</span>
+    </button>
+    <div class="divider" aria-hidden="true"></div>
+    <button class="fighter" data-who="koko" aria-label="לבחור בקוקו, ספר גברים">
+      <canvas width="400" height="700"></canvas>
+      <span class="plate"><b>קוקו</b><small>ספר גברים</small></span>
+      <span class="cta">לבחור</span>
+    </button>
+    <span class="vs" aria-hidden="true">VS</span>
+    <canvas id="fx" width="1040" height="1000"></canvas>
   </div>
-  <script src="games.js"></script>
-  <script>
-    (() => {
-      const games = window.BARBER_GAMES;
-      if (!Array.isArray(games) || !games.length) return;
+  <footer>העיקר הבריאות והתסרוקת ♥</footer>
+</section>
 
-      const links = games
-        .filter(game => typeof game.url === "string" && /^https:\/\//.test(game.url))
-        .map(game => {
-          const link = document.createElement("a");
-          link.className = "game-link";
-          link.dataset.theme = game.theme;
-          link.href = game.url;
-          const icon = document.createElement("span");
-          icon.className = "game-icon";
-          icon.setAttribute("aria-hidden", "true");
-          icon.textContent = game.icon ?? "🎮";
-          const label = document.createElement("span");
-          label.className = "game-label";
-          label.textContent = game.portalName || game.name || "משחק";
-          if (game.hint) {
-            const hint = document.createElement('small');
-            hint.textContent = game.hint;
-            label.append(hint);
-          }
-          const arrow = document.createElement("span");
-          arrow.className = "arrow";
-          arrow.setAttribute("aria-hidden", "true");
-          arrow.textContent = "←";
-          link.append(icon, label, arrow);
-          return link;
-        });
-      if (links.length) document.getElementById("games").replaceChildren(...links);
-    })();
-  </script>
+<!-- STEP 2: what are we playing -->
+<style>
+#play{display:grid;grid-template-rows:auto auto 1fr auto;gap:18px}
+.duo{display:flex;justify-content:center;align-items:flex-end;gap:14px}
+.duo button{display:grid;justify-items:center;gap:4px;padding:0;border:0;background:none;cursor:pointer;min-width:64px}
+.duo img{width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 18%;border:3px solid var(--ink);background:#dfe6ee;filter:saturate(.35);opacity:.8;transition:width .3s,height .3s,filter .3s}
+.duo span{font:400 16px/1 var(--display);opacity:.7}
+.duo [aria-checked=true] img{width:84px;height:84px;background:var(--sun);filter:none;opacity:1;box-shadow:0 0 0 5px var(--sun),0 0 0 8px var(--ink)}
+.duo [aria-checked=true] span{opacity:1;font-size:19px}
+.duo [aria-checked=true] span::after{content:" משחק"}
+.duo button:focus-visible{outline:3px dashed var(--ink);outline-offset:4px;border-radius:12px}
+.duo small{align-self:center;font-size:13px;max-width:5.5em;text-align:center;opacity:.75}
+.me{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border:3px solid var(--ink);border-radius:40px;background:var(--cream);box-shadow:0 4px var(--ink)}
+.me img{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:50% 18%;border:3px solid var(--ink);background:var(--sun)}
+.me p{flex:1;margin:0;line-height:1.15}
+.me p b{display:block;font:400 22px/1.1 var(--display)}
+.me button{min-height:44px;padding:0 16px;border:3px solid var(--ink);border-radius:30px;background:#fff;font-weight:800;cursor:pointer}
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:center}
+.tv{--c:#87e3ff;display:grid;text-decoration:none;color:inherit;background:var(--c);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px var(--ink);overflow:hidden;transition:translate .1s,box-shadow .1s}
+.tv:active{translate:0 4px;box-shadow:0 2px var(--ink)}
+.tv:focus-visible{outline:3px dashed var(--ink);outline-offset:4px}
+.tv[data-game=run]{--c:#79edc0}.tv[data-game=racing]{--c:#ffad7c}.tv[data-game=battle]{--c:#ffdc65}
+.tv canvas{width:100%;aspect-ratio:4/3;border-bottom:3px solid var(--ink);display:block}
+.tv span{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:9px 11px 11px}
+.tv div{display:grid;gap:3px}
+.tv b{font:400 19px/1.05 var(--display)}
+.tv small{font-size:13px;line-height:1.1}.tv small.has{font-weight:800}
+.tv i{flex:none;display:grid;place-items:center;width:34px;height:34px;border:2.5px solid var(--ink);border-radius:50%;background:var(--sun);font-style:normal;font-weight:800}
+#play.enter .tv{animation:drop .5s cubic-bezier(.3,1.5,.5,1) backwards}
+#play.enter .tv:nth-child(2){animation-delay:.08s}#play.enter .tv:nth-child(3){animation-delay:.16s}#play.enter .tv:nth-child(4){animation-delay:.24s}
+@keyframes drop{from{translate:0 40px;opacity:0}}
+#play footer{text-align:center;font-size:14px}
+@media (max-height:700px){
+  #play{gap:12px}.tv canvas{aspect-ratio:16/10;object-fit:cover}
+  .duo [aria-checked=true] img{width:68px;height:68px}.duo img{width:46px;height:46px}
+  .sign{font-size:30px}.games{gap:11px}
+}
+</style>
+<section class="step" id="play" hidden aria-label="המשחקים">
+  <header style="display:grid;gap:16px">
+    <h1 class="sign">משחקי המספרה</h1>
+    <div class="duo" role="radiogroup" aria-label="מי משחק">
+      <button role="radio" aria-checked="false" data-who="avi"><img src="core/faces/avi.webp" alt=""><span>אבי</span></button>
+      <small>לחצו על ספר כדי להחליף</small>
+      <button role="radio" aria-checked="false" data-who="koko"><img src="core/faces/koko.webp" alt=""><span>קוקו</span></button>
+    </div>
+  </header>
+  <nav class="games" aria-label="המשחקים">
+    <a class="tv" data-game="flappy" href="flappy/"><canvas width="480" height="360"></canvas><span><div><b>ציפור מספרה</b><small></small></div><i aria-hidden="true">▶</i></span></a>
+    <a class="tv" data-game="run" href="runner/"><canvas width="480" height="360"></canvas><span><div><b>טמפל מספרה</b><small></small></div><i aria-hidden="true">▶</i></span></a>
+    <a class="tv" data-game="racing" href="racing/"><canvas width="480" height="360"></canvas><span><div><b>גבאי רייסינג</b><small></small></div><i aria-hidden="true">▶</i></span></a>
+    <a class="tv" data-game="battle" href="battle/"><canvas width="480" height="360"></canvas><span><div><b>אבן נייר ומספריים</b><small></small></div><i aria-hidden="true">▶</i></span></a>
+  </nav>
+  <footer>העיקר הבריאות והתסרוקת ♥</footer>
+</section>
+
+<img id="avi" src="core/faces/avi.webp" alt="" hidden><img id="koko" src="core/faces/koko.webp" alt="" hidden><img id="car" src="assets/racing.svg" alt="" hidden>
+
+<script>
+{
+const INK = '#102944', KEY = 'arcade:hero';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const $ = id => document.getElementById(id);
+const imgs = { avi: $('avi'), koko: $('koko') }, car = $('car');
+const cast = Barbers.create(imgs);
+const NAMES = { avi: 'אבי', koko: 'קוקו' };
+let hero = null;
+try { const v = localStorage.getItem(KEY); if (v === 'avi' || v === 'koko') hero = v; } catch (e) {}
+
+/* ---------- step 1 ---------- */
+const ring = $('ring'), fighters = [...document.querySelectorAll('.fighter')];
+const fx = $('fx'), fxc = fx.getContext('2d');
+let clips = [], chosenAt = -9, choosing = null;
+fighters.forEach(f => {
+  f.ctx = f.querySelector('canvas').getContext('2d');
+  f.addEventListener('click', () => choose(f.dataset.who));
+});
+function choose(who) {
+  if (choosing) return;
+  choosing = who; chosenAt = performance.now() / 1000;
+  try { localStorage.setItem(KEY, who); } catch (e) {}
+  navigator.vibrate?.(15);
+  ring.classList.add('done');
+  fighters.forEach(f => { f.classList.toggle('chosen', f.dataset.who === who); f.classList.toggle('out', f.dataset.who !== who); });
+  fighters.find(f => f.dataset.who === who).querySelector('.cta').textContent = 'נבחר!';
+  if (!reduce.matches) for (let i = 0; i < 60; i++) clips.push({ x: 260 + (Math.random() - .5) * 120, y: 230,
+    vx: (Math.random() - .5) * 520, vy: -200 - Math.random() * 320, r: Math.random() * 6, s: (Math.random() - .5) * 14,
+    life: 1.5 + Math.random() * .5, c: ['#4b3a2f', '#c9c3ba', '#8a6a4f'][i % 3] });
+  setTimeout(() => show('play'), reduce.matches ? 0 : 1250);
+}
+function drawPick(t, dt) {
+  const since = t - chosenAt;
+  for (const f of fighters) {
+    const c = f.ctx, w = c.canvas.width, h = c.canvas.height, who = f.dataset.who;
+    c.clearRect(0, 0, w, h);
+    const won = choosing === who;
+    const hop = won && since < .7 ? Math.sin(since / .7 * Math.PI) * 120 : 0;
+    // idle: each barber waves in turn, so the eye goes back and forth between the two
+    const turn = Math.floor(t / 1.6) % 2 === (who === 'avi' ? 0 : 1);
+    const pose = won ? (since < 1 ? 'select' : 'record') : turn ? 'select' : 'host';
+    c.fillStyle = '#10294433'; c.beginPath(); c.ellipse(w / 2, h - 40, 110, 20, 0, 0, 7); c.fill();
+    cast.draw(c, who, pose, w / 2, h - 150 - hop, 2.1, t);
+  }
+  // hair clippings, the one big moment
+  fxc.clearRect(0, 0, fx.width, fx.height);
+  clips = clips.filter(p => (p.life -= dt) > 0);
+  fxc.save(); fxc.scale(2, 2); fxc.lineCap = 'round';
+  for (const p of clips) {
+    p.vy += 600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.s * dt;
+    fxc.save(); fxc.translate(p.x, p.y); fxc.rotate(p.r); fxc.globalAlpha = Math.min(1, p.life);
+    fxc.strokeStyle = p.c; fxc.lineWidth = 3; fxc.beginPath(); fxc.moveTo(-9, 0); fxc.quadraticCurveTo(0, -6, 9, 0); fxc.stroke(); fxc.restore();
+  }
+  fxc.restore();
+}
+
+/* ---------- step 2: your barber, live in each game ---------- */
+function sticker(img) {
+  const c = document.createElement('canvas'), k = 216 / img.naturalWidth;
+  c.width = 236; c.height = Math.round(k * img.naturalHeight) + 20;
+  const x = c.getContext('2d'), stamp = (a, b) => x.drawImage(img, 10 + a, 10 + b, 216, c.height - 20);
+  for (let i = 0; i < 16; i++) stamp(5 * Math.cos(i * Math.PI / 8), 5 * Math.sin(i * Math.PI / 8));
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fffdf3'; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'source-over'; stamp(0, 0); return c;
+}
+const faces = {};
+const who = () => hero || 'avi';
+function pole(c, x, top, bottom, w) {
+  c.save(); c.beginPath(); c.roundRect(x - w / 2, top, w, bottom - top, 7); c.clip();
+  c.fillStyle = '#fff'; c.fillRect(x - w / 2, top, w, bottom - top);
+  c.strokeStyle = '#ff5a4e'; c.lineWidth = 8;
+  for (let y = top - 40; y < bottom + 40; y += 22) { c.beginPath(); c.moveTo(x - w, y); c.lineTo(x + w, y + 20); c.stroke(); }
+  c.restore(); c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.roundRect(x - w / 2, top, w, bottom - top, 7); c.stroke();
+}
+const HANDS = ['✊', '✋', '✌️'];
+const scenes = {
+  flappy(c, t) {
+    const g = c.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, '#63d9ff'); g.addColorStop(1, '#d6f6ff');
+    c.fillStyle = g; c.fillRect(0, 0, 240, 180);
+    const off = (t * 70) % 130;
+    for (let i = -1; i < 3; i++) {
+      const x = 240 - (i * 130 + off) + 30, gy = 86 + 28 * Math.sin(i * 2.1 + Math.floor(t * 70 / 130) * 2.1);
+      pole(c, x, -10, gy - 46, 28); pole(c, x, gy + 46, 190, 28);
+    }
+    cast.draw(c, who(), 'fly', 84, 90 + 12 * Math.sin(t * 2.6), .8, t, (t * 2) % 1, 0);
+  },
+  run(c, t) {
+    c.fillStyle = '#1f3d64'; c.fillRect(0, 0, 240, 180);
+    for (let i = 0; i < 4; i++) {
+      const z = ((i + t * .8) % 4) / 4, s = .25 + z * 1.6;
+      c.strokeStyle = `rgba(255,207,61,${z})`; c.lineWidth = 2 + 4 * z;
+      c.beginPath(); c.moveTo(120 - 45 * s, 112 + 60 * s); c.lineTo(120 - 45 * s, 112); c.arc(120, 112, 45 * s, Math.PI, 0); c.lineTo(120 + 45 * s, 112 + 60 * s); c.stroke();
+    }
+    c.fillStyle = '#b5534a'; c.beginPath(); c.moveTo(105, 105); c.lineTo(135, 105); c.lineTo(225, 180); c.lineTo(15, 180); c.fill();
+    c.fillStyle = '#ffffff55';
+    for (let i = 0; i < 6; i++) { const z = (i / 6 + t * 1.4) % 1; c.fillRect(118 - z * 6, 105 + z * z * 75, 4 + z * 12, 2 + z * 5); }
+    cast.draw(c, who(), 'stand', 120, 150 - Math.abs(Math.sin(t * 9)) * 6, .72, t * 2);
+  },
+  racing(c, t) {
+    c.fillStyle = '#ffe6cf'; c.fillRect(0, 0, 240, 180);
+    c.fillStyle = '#ffcf3d'; c.beginPath(); c.arc(196, 36, 20, 0, 7); c.fill();
+    const hill = x => 136 + 16 * Math.sin((x + t * 120) / 52) + 8 * Math.sin((x + t * 120) / 23);
+    c.fillStyle = '#6cc36b'; c.strokeStyle = INK; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(0, 180); for (let x = 0; x <= 240; x += 6) c.lineTo(x, hill(x)); c.lineTo(240, 180); c.fill();
+    c.beginPath(); for (let x = 0; x <= 240; x += 6) c.lineTo(x, hill(x)); c.stroke();
+    const x = 112, a = Math.atan2(hill(x + 8) - hill(x - 8), 16);
+    c.save(); c.translate(x, hill(x) - 3); c.rotate(a);
+    const f = faces[who()];
+    if (f) { const fw = 64, fh = fw * f.height / f.width; c.drawImage(f, -fw / 2 + 3, -76 - fh * .55 + Math.sin(t * 20), fw, fh); }
+    c.drawImage(car, -46, -76, 92, 92); c.restore();
+  },
+  battle(c, t) {
+    c.fillStyle = '#ffdc65'; c.fillRect(0, 0, 240, 180);
+    c.fillStyle = '#ff7a59'; c.beginPath(); c.moveTo(132, 0); c.lineTo(240, 0); c.lineTo(240, 180); c.lineTo(108, 180); c.fill();
+    cast.draw(c, who(), 'host', 66, 166, .7, t);
+    const n = Math.floor(t * 1.6) % 3, ph = (t * 1.6) % 1, k = 1 + .25 * Math.max(0, 1 - ph * 4);
+    c.save(); c.translate(180, 96); c.scale(-k, k); c.font = '60px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(HANDS[n], 0, 0); c.restore();
+    c.font = '26px "Secular One",system-ui'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = INK; c.fillStyle = '#fff';
+    c.strokeText('VS', 122, 40); c.fillText('VS', 122, 40);
+  }
+};
+const SPOT = { flappy: [84, 90], run: [120, 125], racing: [112, 70], battle: [66, 112] };
+let swapAt = -9;
+const tvs = [...document.querySelectorAll('.tv')].map(el => {
+  const ctx = el.querySelector('canvas').getContext('2d'); ctx.scale(2, 2);
+  return { el, ctx, game: el.dataset.game };
+});
+
+/* ---------- personal bests (each game keeps its own save in this browser) ---------- */
+const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const num = v => Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0;
+const BESTS = {
+  flappy: w => { const n = num(read('flappyBarberV1')?.best?.[w]); return n ? 'השיא שלך: ' + n : ''; },
+  run: w => { const d = read('barber-run-v1'); const n = num(w === 'avi' ? d?.bestAvi : d?.bestKoko); return n ? 'השיא שלך: ' + n : ''; },
+  racing: w => { const d = read('gabayRacing:v1'); const n = d?.rules === 'chair-1' ? num(d.best?.[w === 'avi' ? 0 : 1]) : 0; return n ? 'השיא שלך: ' + n + ' מ׳' : ''; },
+  battle: () => { const d = read('barber-battle-v1'); const n = num(d?.accounts?.find(a => a.phone === d.active)?.wins); return n ? n + ' ניצחונות' : ''; }
+};
+function paintBests() {
+  for (const v of tvs) {
+    const text = BESTS[v.game](who()), el = v.el.querySelector('small');
+    el.textContent = text || 'עוד לא שיחקת'; el.classList.toggle('has', !!text);
+  }
+}
+
+/* ---------- flow ---------- */
+let current = 'pick';
+function show(step) {
+  current = step;
+  $('pick').hidden = step !== 'pick'; $('play').hidden = step !== 'play';
+  if (step === 'play') {
+    hero = choosing || hero;
+    paintDuo(); paintBests();
+    $('play').classList.remove('enter'); void $('play').offsetWidth; $('play').classList.add('enter');
+  } else {
+    choosing = null; ring.classList.remove('done');
+    fighters.forEach(f => { f.classList.remove('chosen', 'out'); f.querySelector('.cta').textContent = 'לבחור'; });
+  }
+  scrollTo(0, 0);
+}
+const duo = [...document.querySelectorAll('.duo button')];
+function paintDuo() { duo.forEach(b => b.setAttribute('aria-checked', String(b.dataset.who === who()))); }
+duo.forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.who === who()) return;
+  hero = b.dataset.who; try { localStorage.setItem(KEY, hero); } catch (e) {}
+  swapAt = performance.now() / 1000; navigator.vibrate?.(12); paintDuo(); paintBests();
+}));
+
+let last = performance.now() / 1000;
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(.05, t - last); last = t;
+  const tt = reduce.matches ? 0 : t;
+  if (current === 'pick') drawPick(tt, dt);
+  else for (const v of tvs) {
+    v.ctx.clearRect(0, 0, 240, 180); scenes[v.game](v.ctx, tt);
+    const k = (t - swapAt) / .45;
+    if (k < 1 && !reduce.matches) {   // poof: the new barber appears out of a puff of talc
+      const [x, y] = SPOT[v.game], c = v.ctx;
+      c.save(); c.globalAlpha = 1 - k; c.fillStyle = '#fffef6'; c.strokeStyle = INK; c.lineWidth = 2;
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = 10 + 46 * k;
+        c.beginPath(); c.arc(x + r * Math.cos(a), y + r * Math.sin(a), 16 * (1 - k) + 4, 0, 7); c.fill(); c.stroke(); }
+      c.restore();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+addEventListener('pageshow', () => { if (current === 'play') paintBests(); });
+cast.ready.then(() => {
+  faces.avi = sticker(imgs.avi); faces.koko = sticker(imgs.koko);
+  show(hero ? 'play' : 'pick');   // returning players go straight to the games
+  requestAnimationFrame(frame);
+});
+}
+</script>
 </body>
 </html>

@@ -28,10 +28,14 @@ test('analytics script is the first script in <head>', () => {
   }
 });
 
-test('old standalone repo URLs are rewritten to the new base URL', () => {
-  const portal = read('games.js');
-  assert.match(portal, new RegExp(brand.baseUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/battle/'));
-  assert.doesNotMatch(portal, /shalevg12\.github\.io\/(barber-battle|flappyBarber|templeRunMaspera|gabay-racing)/);
+test('portal links every game by relative path and no old repo URL survives', () => {
+  const portal = read('index.html');
+  for (const g of ['flappy', 'runner', 'racing', 'battle']) {
+    assert.match(portal, new RegExp(`href="${g}/"`), g);
+    assert.ok(existsSync(join(site, g, 'index.html')), g);
+  }
+  assert.match(portal, new RegExp(brand.baseUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'share tags use the new base URL');
+  assert.doesNotMatch(portal, /shalevg12\.github\.io\/(barberPortal|barber-battle|flappyBarber|templeRunMaspera|gabay-racing)/);
 });
 
 test('shared hero, styles and faces ship once and every page uses them', () => {

@@ -33,7 +33,7 @@ def run():
         def open_page(name, path):
             page = ctx.new_page()
             page.on('pageerror', lambda e: errors.append((name, str(e))))
-            page.on('console', lambda m: m.type == 'error' and 'stats.test' not in m.text and errors.append((name, m.text)))
+            page.on('console', lambda m: m.type == 'error' and 'stats.test' not in m.text and 'ERR_TUNNEL_CONNECTION_FAILED' not in m.text and errors.append((name, m.text))  # the portal's Google Fonts link is unreachable in the sandbox)
             page.goto(f'http://127.0.0.1:8765/{path}', wait_until='load')
             page.wait_for_timeout(1200)
             return page
