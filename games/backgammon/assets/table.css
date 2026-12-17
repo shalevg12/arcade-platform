@@ -13,14 +13,14 @@ button{font:inherit;color:inherit;cursor:pointer}
   :root{--sh:100vw;--sh:100dvw}
   body{position:fixed;top:0;left:0;width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
 }
-.app{display:grid;grid-template-rows:auto 1fr;height:var(--sh,100svh);max-width:1100px;margin:0 auto;
+.app{display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);height:var(--sh,100svh);max-width:1100px;margin:0 auto;
   padding:max(6px,var(--sa-t)) max(10px,var(--sa-r)) max(6px,var(--sa-b)) max(10px,var(--sa-l))}
 /* On a turned page the phone's safe areas (status bar, home bar) sit on other sides of the game:
    the screen's top is the game's left, the screen's bottom is the game's right, and so on. */
 @media (orientation:portrait){ .app{padding:max(6px,var(--sa-r)) max(10px,var(--sa-b)) max(6px,var(--sa-l)) max(10px,var(--sa-t))} }
 
 /* header: back, title, the barber with his speech bubble, tools */
-.top{display:flex;align-items:center;gap:10px;min-height:48px}
+.top{display:flex;align-items:center;gap:10px;min-height:48px;min-width:0}   /* a long line from the barber never widens the page */
 .top h1{margin:0;font:400 22px/1 var(--display);white-space:nowrap}
 .back{flex:none;padding:7px 11px;border:3px solid var(--ink);border-radius:16px;background:#fff;color:var(--ink);text-decoration:none;font-weight:800;font-size:13px;box-shadow:0 3px var(--ink);white-space:nowrap}
 .opp{flex:1;min-width:0;display:flex;align-items:center;gap:8px}

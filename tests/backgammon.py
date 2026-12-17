@@ -108,6 +108,8 @@ with sync_playwright() as p:
     ctx.route('**://*.workers.dev/**', lambda r: r.abort()); ctx.route('**://fonts.*/**', lambda r: r.abort())
     pg = ctx.new_page(); pg.goto(URL)
     pg.evaluate("const r=document.documentElement.style; r.setProperty('--sa-t','59px'); r.setProperty('--sa-b','34px')")
+    # the barber's longest kind of line must not push the layout (it used to widen the header)
+    pg.evaluate("const b=document.getElementById('bubble'); b.textContent='מי מתחיל? כל אחד מגלגל קוביה, ואני כבר יודע מי ינצח היום במספרה'; b.classList.add('show')")
     pg.wait_for_timeout(800)
     boxes = {sel: pg.locator(sel).bounding_box() for sel in ['#board', '.top', '[data-board="backgammon"]', '#helpBtn', '.back']}
     inside = lambda bb: bb and bb['y'] >= 59 - 1 and bb['y'] + bb['height'] <= 760 - 34 + 1
