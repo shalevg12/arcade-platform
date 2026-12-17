@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&family=Secular+One&display=swap">
   <link rel="stylesheet" href="assets/table.css">
-  <!-- Played sideways: on a phone held upright the whole game is turned, so turning the phone makes it read straight. -->
-  <script>(function(){function o(){var p=innerHeight>innerWidth;document.documentElement.classList.toggle('rot',p);document.documentElement.style.setProperty('--sw',(p?innerHeight:innerWidth)+'px');document.documentElement.style.setProperty('--sh',(p?innerWidth:innerHeight)+'px');document.documentElement.classList.toggle('narrow',(p?innerHeight:innerWidth)<700)}o();addEventListener('resize',o);addEventListener('orientationchange',function(){setTimeout(o,150)})})();</script>
+  <!-- Played sideways: on a phone held upright the whole page is turned (CSS, orientation:portrait). The class only tells scripts. -->
+  <script>(function(){var m=matchMedia('(orientation: portrait)');function o(){document.documentElement.classList.toggle('rot',m.matches)}o();m.addEventListener?m.addEventListener('change',o):m.addListener(o)})();</script>
 </head>
 <body>
 <div class="app">

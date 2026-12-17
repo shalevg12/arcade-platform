@@ -87,7 +87,8 @@
   }
 
   // Touch position -> canvas position. On a turned page the screen axes are swapped.
-  const turned = () => document.documentElement.classList.contains('rot');
+  const portrait = matchMedia('(orientation: portrait)');
+  const turned = () => portrait.matches;
   function local(e) {
     const b = canvas.getBoundingClientRect();
     return turned() ? { x: e.clientY - b.top, y: b.right - e.clientX } : { x: e.clientX - b.left, y: e.clientY - b.top };
@@ -283,12 +284,12 @@
 
   async function opening() {
     phase = 'opening'; setButtons(); myDice = []; oppDice = [];
-    status('מי מתחיל? כל אחד מגלגל קוביה');
+    status(''); say('מי מתחיל? כל אחד מגלגל קוביה');
     await sleep(500);
     for (;;) {
       const a = roll(), b = roll();
       await Promise.all([rollAnim('me', [a]), rollAnim('ai', [b])]);
-      if (a === b) { status('שוויון! עוד פעם'); await sleep(900); continue; }
+      if (a === b) { say('שוויון! עוד פעם'); await sleep(900); continue; }
       await sleep(700);
       myDice = []; oppDice = [];
       if (a > b) return startMyTurn(a, b, `${a} מול ${b}: אתה מתחיל`);
@@ -450,6 +451,7 @@
 
   new ResizeObserver(layout).observe($('tableBox'));
   addEventListener('resize', () => setTimeout(layout, 60));
+  portrait.addEventListener?.('change', () => setTimeout(layout, 60));
   layout();
   requestAnimationFrame(loop);
   // for tests: board positions in screen coordinates, whichever way the page is turned

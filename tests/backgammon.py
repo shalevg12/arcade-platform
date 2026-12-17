@@ -103,5 +103,24 @@ with sync_playwright() as p:
         check(f'{tag}: no page errors', not errors)
         if errors: print(errors[:3])
         ctx.close()
+    # iPhone with a status bar on top (59px) and a home bar below (34px), held upright: nothing may hide under them.
+    ctx = b.new_context(viewport={'width': 393, 'height': 760}, has_touch=True, is_mobile=True, device_scale_factor=3)
+    ctx.route('**://*.workers.dev/**', lambda r: r.abort()); ctx.route('**://fonts.*/**', lambda r: r.abort())
+    pg = ctx.new_page(); pg.goto(URL)
+    pg.evaluate("const r=document.documentElement.style; r.setProperty('--sa-t','59px'); r.setProperty('--sa-b','34px')")
+    pg.wait_for_timeout(800)
+    boxes = {sel: pg.locator(sel).bounding_box() for sel in ['#board', '.top', '[data-board="backgammon"]', '#helpBtn', '.back']}
+    inside = lambda bb: bb and bb['y'] >= 59 - 1 and bb['y'] + bb['height'] <= 760 - 34 + 1
+    for sel, bb in boxes.items():
+        check(f'iPhone upright: {sel} stays clear of the status bar and the home bar', inside(bb))
+        if not inside(bb): print('   ', sel, bb, pg.evaluate("getComputedStyle(document.querySelector('.app')).padding"), pg.evaluate("document.documentElement.className"))
+    pg.screenshot(path='/tmp/shots/bg_iphone.png')
+    # Safari's toolbar shows up mid-game: the screen gets shorter, the turned game must shrink with it
+    pg.set_viewport_size({'width': 393, 'height': 690}); pg.wait_for_timeout(600)
+    bb = pg.locator('#board').bounding_box(); tb = pg.locator('.top').bounding_box()
+    check('iPhone: when the screen gets shorter mid-game, the board and header still fit', bb['y'] >= 58 and bb['y'] + bb['height'] <= 690 - 33 and tb['y'] + tb['height'] <= 690 - 33)
+    tap_xy = pg.evaluate("__shesh.screen(13,4,5)")
+    check('iPhone: board positions follow the new size', 58 <= tap_xy['y'] <= 690 - 33)
+    ctx.close()
     b.close()
 sys.exit(1 if fails else 0)

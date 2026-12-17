@@ -1,4 +1,4 @@
-:root{--ink:#102944;--cream:#fffef6;--sun:#ffcf3d;--pole:#ff5a4e;--avi:#1bb89b;--koko:#305dae;--display:"Secular One",system-ui,sans-serif}
+:root{--sa-t:env(safe-area-inset-top,0px);--sa-r:env(safe-area-inset-right,0px);--sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px);--ink:#102944;--cream:#fffef6;--sun:#ffcf3d;--pole:#ff5a4e;--avi:#1bb89b;--koko:#305dae;--display:"Secular One",system-ui,sans-serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden}
@@ -6,10 +6,18 @@ body{color:var(--ink);font:500 16px/1.3 Rubik,system-ui,sans-serif;background:#f
 button{font:inherit;color:inherit;cursor:pointer}
 
 /* The game is landscape. On a phone held upright the whole page is turned a quarter: turn the phone and it reads straight.
-   Fixed layers (the end card, the weekly table) live inside the turned body, so they turn with it. */
-html.rot body{position:fixed;top:0;left:0;width:var(--sw);height:var(--sh);transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
+   Fixed layers (the end card, the weekly table) live inside the turned body, so they turn with it.
+   Sizes come from the browser's own viewport units, so they follow Safari's toolbars as they show and hide. */
+:root{--sh:100vh;--sh:100dvh}
+@media (orientation:portrait){
+  :root{--sh:100vw;--sh:100dvw}
+  body{position:fixed;top:0;left:0;width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
+}
 .app{display:grid;grid-template-rows:auto 1fr;height:var(--sh,100svh);max-width:1100px;margin:0 auto;
-  padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  padding:max(6px,var(--sa-t)) max(10px,var(--sa-r)) max(6px,var(--sa-b)) max(10px,var(--sa-l))}
+/* On a turned page the phone's safe areas (status bar, home bar) sit on other sides of the game:
+   the screen's top is the game's left, the screen's bottom is the game's right, and so on. */
+@media (orientation:portrait){ .app{padding:max(6px,var(--sa-r)) max(10px,var(--sa-b)) max(6px,var(--sa-l)) max(10px,var(--sa-t))} }
 
 /* header: back, title, the barber with his speech bubble, tools */
 .top{display:flex;align-items:center;gap:10px;min-height:48px}
@@ -42,7 +50,8 @@ html.rot body{position:fixed;top:0;left:0;width:var(--sw);height:var(--sh);trans
 :focus-visible{outline:3px dashed var(--pole);outline-offset:3px}
 
 /* end card / help */
-.overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:12px;background:#10294499}
+.overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:max(12px,var(--sa-t)) 12px max(12px,var(--sa-b));background:#10294499}
+@media (orientation:portrait){ .overlay{padding:max(12px,var(--sa-r)) max(12px,var(--sa-b)) max(12px,var(--sa-l)) max(12px,var(--sa-t))} }
 .card{width:min(100%,560px);max-height:calc(var(--sh,100svh) - 24px);overflow:auto;padding:18px 20px;border:4px solid var(--ink);border-radius:26px;background:var(--cream);text-align:center;box-shadow:0 8px var(--ink)}
 .card h2{margin:0 0 4px;font:400 28px/1.1 var(--display)}
 .card p{margin:4px 0}
@@ -55,8 +64,10 @@ html.rot body{position:fixed;top:0;left:0;width:var(--sw);height:var(--sh);trans
 .card .score{font:400 40px/1 var(--display)}
 .ab-sheet{max-height:calc(var(--sh,100svh) * .92)!important}
 
-/* narrow landscape (small phones). A class, not a media query: on a turned page the query sees the upright width. */
-html.narrow .top h1{display:none}
-html.narrow .bubble{font-size:13px}
-html.narrow .back{padding:6px 9px}
+/* small phones: the game's width is the screen's height when the page is turned */
+@media (orientation:portrait) and (max-height:699px), (orientation:landscape) and (max-width:699px){
+  .top h1{display:none}
+  .bubble{font-size:13px}
+  .back{padding:6px 9px}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
