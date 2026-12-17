@@ -1,5 +1,12 @@
-/* Shesh-besh vs the barber: board drawing, touch (tap or drag), turns and the barber's banter.
- * Rules live in engine.js, the barber's choices in ai.js. Absolute board: the player moves 24 -> 1. */
+/* Shesh-besh vs the barber: board drawing, touch, turns and the barber's banter.
+ * Rules live in engine.js, the barber's choices in ai.js. Absolute board: the player moves 24 -> 1.
+ *
+ * Landscape board, classic layout seen from the player's chair:
+ *   top row    13 14 15 16 17 18 | 19 20 21 22 23 24   (the barber's home on the top right)
+ *   bottom row 12 11 10  9  8  7 |  6  5  4  3  2  1   (your home on the bottom right)
+ * Both bear off into the tray on the right. Your dice land on the right half, the barber's on the left.
+ *
+ * Touch: tap a checker and it moves by the higher die it can use (else the lower); drag it to choose freely. */
 (() => {
   'use strict';
   const E = window.ShesBesh, AI = window.ShesBeshAI;
@@ -9,7 +16,7 @@
   const INK = '#102944', SUN = '#ffcf3d', POLE = '#ff5a4e';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
-  // Who is who: you play as your barber (from the portal), the other barber sits across the board.
+  // You play as your barber (picked in the portal); the other barber sits across the board.
   const hero = window.ArcadeHero?.get('avi') === 'koko' ? 'koko' : 'avi';
   const rival = hero === 'avi' ? 'koko' : 'avi';
   $('oppName').textContent = NAMES[rival];
@@ -18,65 +25,76 @@
 
   // ---------- state ----------
   let S = E.start();
-  let phase = 'opening';          // opening | roll | move | ai | over
-  let T = null, myDice = [], oppDice = [];
-  let history = [];               // snapshots for undo within the turn
-  let sel = null, targets = [];   // selected source (25 = bar) and where it can go
-  let drag = null;                // { x, y, moved, from }
-  let flying = null;              // checker in flight { side, fromXY, toXY, t0, dur, lift }
+  let phase = 'opening';           // opening | roll | rolling | move | ai | over
+  let T = null;                    // your turn (engine turn object, your view)
+  let myDice = [], oppDice = [];   // what is shown on the board
+  let myRolling = false, oppRolling = false, oppUsed = 0;
+  let history = [];
+  let drag = null;                 // { from, sx, sy, x, y, moved, targets }
+  let flying = null;
   let busy = false;
-  let movable = new Set();        // where a checker can start from right now
+  let movable = new Set();
   function refreshMovable() { movable = phase === 'move' && T ? new Set(E.legalSteps(E.view(S, 'me'), T).map(s => s.from)) : new Set(); }
 
-  // ---------- geometry ----------
+  // ---------- geometry (canvas pixels = CSS pixels of the unturned layout) ----------
   const canvas = $('board'), ctx = canvas.getContext('2d');
   let W = 0, H = 0, G = null;
   function layout() {
-    const box = $('tableBox').getBoundingClientRect();
+    const box = $('tableBox');
+    W = box.offsetWidth; H = box.offsetHeight;          // layout size, not affected by the quarter turn
+    if (!W || !H) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    W = Math.round(box.width); H = Math.round(box.height);
-    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const f = 9, tray = Math.max(26, Math.min(34, H * 0.06)), bar = Math.max(26, Math.min(36, H * 0.065)), gap = 10;
-    const innerTop = f, innerBottom = H - f - tray;
-    const rh = (innerBottom - innerTop - bar) / 12;
-    const colW = (W - 2 * f - gap) / 2;
-    const r = Math.max(9, Math.min(rh * 0.46, colW / 8.2));
-    G = { f, tray, bar, gap, innerTop, innerBottom, rh, colW, r };
+    const f = 8, tray = Math.max(30, Math.min(46, W * 0.055)), bar = Math.max(24, Math.min(36, W * 0.04));
+    const left = f, right = W - f - tray, top = f, bottom = H - f;
+    const pw = (right - left - bar) / 12;
+    const innerH = bottom - top, len = innerH * 0.42;   // triangle length; the middle band keeps the dice
+    const r = Math.max(9, Math.min(pw * 0.45, len / 8));
+    G = { f, tray, bar, left, right, top, bottom, pw, innerH, len, r, mid: top + innerH / 2 };
+    placeControls();
   }
-  // point -> { col: 'L'|'R', row }
-  function rc(p) {
-    if (p >= 1 && p <= 12) return { col: 'R', row: p <= 6 ? 12 - p : 12 - p };
-    return { col: 'L', row: p - 13 };
-  }
-  function rowTop(row) { return G.innerTop + G.rh * row + (row >= 6 ? G.bar : 0); }
-  function rowMid(row) { return rowTop(row) + G.rh / 2; }
-  const barMid = () => G.innerTop + 6 * G.rh + G.bar / 2;
-  const trayMid = () => G.innerBottom + G.tray / 2;
-  function stackStep(n) { const fit = Math.floor(G.colW / (2 * G.r)); return n <= fit ? 2 * G.r : (G.colW - 2 * G.r) / (n - 1); }
+  const colX = c => G.left + c * G.pw + (c >= 6 ? G.bar : 0) + G.pw / 2;
+  // point -> { col 0..11 left to right, row 'T' | 'B' }
+  function rc(p) { return p <= 12 ? { col: 12 - p, row: 'B' } : { col: p - 13, row: 'T' }; }
+  function stackStep(n) { const fit = Math.floor(G.len / (2 * G.r)); return n <= fit ? 2 * G.r : (G.len - 2 * G.r) / (n - 1); }
   function checkerXY(p, k, n) {
     const { col, row } = rc(p), st = stackStep(n);
-    const x = col === 'R' ? W - G.f - G.r - k * st : G.f + G.r + k * st;
-    return { x, y: rowMid(row) };
+    return { x: colX(col), y: row === 'B' ? G.bottom - G.r - k * st : G.top + G.r + k * st };
   }
-  function barXY(side, k) {   // player's checkers wait on the right half of the bar, the barber's on the left
-    const x = side === 'me' ? W / 2 + G.r + 6 + k * G.r * 1.3 : W / 2 - G.r - 6 - k * G.r * 1.3;
-    return { x, y: barMid() };
+  const barX = () => G.left + 6 * G.pw + G.bar / 2;
+  function barXY(side, k) {    // waiting to come back in: yours below the middle, the barber's above
+    const st = Math.min(2 * G.r, (G.innerH / 2 - 2 * G.r) / Math.max(1, k));
+    return { x: barX(), y: side === 'me' ? G.mid + G.r + 6 + k * st : G.mid - G.r - 6 - k * st };
   }
   function offXY(side, k) {
-    const x = side === 'me' ? W - G.f - 8 - k * 7 : G.f + 8 + k * 7;
-    return { x, y: trayMid() };
+    const x = G.right + G.tray / 2 + 1;
+    return { x, y: side === 'me' ? G.bottom - 8 - k * 7 : G.top + 8 + k * 7 };
   }
-  // Where a click lands: point number, 'bar' or 'off'
+  // dice spots: yours on the right half, the barber's on the left half
+  const diceSpot = side => ({ x: side === 'me' ? (colX(6) + colX(11)) / 2 : (colX(0) + colX(5)) / 2, y: G.mid });
+  const DIE = () => Math.max(24, Math.min(40, (G.innerH - 2 * G.len) * 0.88, G.pw * 0.8));
+
+  // Where a touch lands: point number, 'bar' or 'off'
   function hit(x, y) {
     if (!G) return null;
-    if (y >= G.innerBottom) return x > W / 2 ? 'off' : null;
-    const by = G.innerTop + 6 * G.rh;
-    if (y >= by && y <= by + G.bar) return 'bar';
-    let row = y < by ? Math.floor((y - G.innerTop) / G.rh) : 6 + Math.floor((y - by - G.bar) / G.rh);
-    row = Math.max(0, Math.min(11, row));
-    if (x >= W / 2) return row <= 5 ? 12 - row : 12 - row;   // right column: 12..7 then 6..1
-    return 13 + row;
+    if (x >= G.right) return 'off';
+    const bx = G.left + 6 * G.pw;
+    if (x >= bx && x <= bx + G.bar) return 'bar';
+    let c = x < bx ? Math.floor((x - G.left) / G.pw) : 6 + Math.floor((x - bx - G.bar) / G.pw);
+    c = Math.max(0, Math.min(11, c));
+    return y >= G.mid ? 12 - c : 13 + c;
+  }
+
+  // Touch position -> canvas position. On a turned page the screen axes are swapped.
+  const turned = () => document.documentElement.classList.contains('rot');
+  function local(e) {
+    const b = canvas.getBoundingClientRect();
+    return turned() ? { x: e.clientY - b.top, y: b.right - e.clientX } : { x: e.clientX - b.left, y: e.clientY - b.top };
+  }
+  function toScreen(x, y) {   // the other way round (tests use it)
+    const b = canvas.getBoundingClientRect();
+    return turned() ? { x: b.right - y, y: b.top + x } : { x: b.left + x, y: b.top + y };
   }
 
   // ---------- drawing ----------
@@ -89,70 +107,98 @@
     if (ring) { ctx.beginPath(); ctx.arc(x, y, G.r + 3.5, 0, 7); ctx.strokeStyle = SUN; ctx.lineWidth = 4; ctx.stroke(); }
   }
   function triangle(p, glow) {
-    const { col, row } = rc(p), top = rowTop(row), mid = top + G.rh / 2, len = G.colW * 0.93;
-    const baseX = col === 'R' ? W - G.f : G.f, tipX = col === 'R' ? baseX - len : baseX + len;
-    ctx.beginPath(); ctx.moveTo(baseX, top + 1); ctx.lineTo(tipX, mid); ctx.lineTo(baseX, top + G.rh - 1); ctx.closePath();
+    const { col, row } = rc(p), cx = colX(col), half = G.pw / 2 - 1;
+    const base = row === 'B' ? G.bottom : G.top, tip = row === 'B' ? G.bottom - G.len : G.top + G.len;
+    ctx.beginPath(); ctx.moveTo(cx - half, base); ctx.lineTo(cx, tip); ctx.lineTo(cx + half, base); ctx.closePath();
     ctx.fillStyle = glow ? SUN : (p % 2 ? POLE : '#d8b07a'); ctx.fill();
     if (glow) { ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }
+  }
+  const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+    5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+  function die(x, y, n, used, wobble) {
+    const s = DIE();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(wobble); ctx.globalAlpha = used ? 0.3 : 1;
+    ctx.fillStyle = '#10294466'; ctx.beginPath(); ctx.roundRect(-s / 2, -s / 2 + 3, s, s, s * 0.22); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(-s / 2, -s / 2, s, s, s * 0.22); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK;
+    for (const [dx, dy] of PIPS[n]) { ctx.beginPath(); ctx.arc(dx * s * 0.25, dy * s * 0.25, s * 0.085, 0, 7); ctx.fill(); }
+    ctx.restore();
+  }
+  // Two dice (a double shows two dice and how many moves are left: x4, x3...).
+  function drawDice(side, values, usedCount, rolling, now) {
+    if (!values.length) return;
+    const spot = diceSpot(side), s = DIE(), gap = 8;
+    const dbl = values.length === 4;
+    const shown = dbl ? values.slice(0, 2) : values;
+    const total = shown.length * s + (shown.length - 1) * gap;
+    shown.forEach((v, i) => {
+      const used = dbl ? usedCount >= 4 : i < usedCount;
+      const face = rolling ? 1 + Math.floor((now / 70 + i * 3) % 6) : v;
+      const wob = rolling ? Math.sin(now / 50 + i) * 0.4 : (i ? 0.08 : -0.07);
+      die(spot.x - total / 2 + s / 2 + i * (s + gap), spot.y, face, used && !rolling, wob);
+    });
+    if (dbl && !rolling && usedCount < 4) {
+      ctx.font = `400 ${Math.round(s * 0.5)}px "Secular One",system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.fillStyle = INK;
+      const label = '×' + (4 - usedCount), lx = spot.x, ly = spot.y - s * 0.95;
+      ctx.strokeText(label, lx, ly); ctx.fillText(label, lx, ly);
+    }
   }
   function draw(now) {
     if (!G) return;
     ctx.clearRect(0, 0, W, H);
-    // wooden case and felt
-    ctx.fillStyle = '#7a4a2a'; ctx.beginPath(); ctx.roundRect(0, 0, W, H, 18); ctx.fill();
-    ctx.fillStyle = '#f7ead2'; ctx.beginPath(); ctx.roundRect(G.f - 3, G.f - 3, W - 2 * G.f + 6, G.innerBottom - G.f + 6, 10); ctx.fill();
-    const tset = new Set(targets.map(t => t.to));
+    ctx.fillStyle = '#7a4a2a'; ctx.beginPath(); ctx.roundRect(0, 0, W, H, 16); ctx.fill();
+    ctx.fillStyle = '#f7ead2'; ctx.beginPath(); ctx.roundRect(G.left - 2, G.top - 2, G.right - G.left + 4, G.innerH + 4, 9); ctx.fill();
+    const tset = new Set(drag?.moved ? drag.targets.map(t => t.to) : []);
     const pulse = reduce.matches ? 1 : 0.6 + 0.4 * Math.sin(now / 160);
     for (let p = 1; p <= 24; p++) triangle(p, false);
-    ctx.globalAlpha = pulse;
-    for (const p of tset) if (p >= 1) triangle(p, true);
-    ctx.globalAlpha = 1;
-    // where the checker would land
-    ctx.setLineDash([5, 4]); ctx.lineWidth = 3; ctx.strokeStyle = INK;
-    for (const p of tset) if (p >= 1) {
-      const n = S.pts[p] > 0 ? S.pts[p] : 0, at = checkerXY(p, Math.min(n, 14), n + 1);
-      ctx.beginPath(); ctx.arc(at.x, at.y, G.r - 1, 0, 7); ctx.fillStyle = '#ffffffb0'; ctx.fill(); ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    // the bar: a barber pole
-    const by = G.innerTop + 6 * G.rh;
-    ctx.save(); ctx.beginPath(); ctx.rect(G.f - 3, by, W - 2 * G.f + 6, G.bar); ctx.clip();
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, by, W, G.bar);
+    ctx.globalAlpha = pulse; for (const p of tset) if (p >= 1) triangle(p, true); ctx.globalAlpha = 1;
+    // the bar: a barber pole standing up the middle
+    const bx = G.left + 6 * G.pw;
+    ctx.save(); ctx.beginPath(); ctx.rect(bx, G.top - 2, G.bar, G.innerH + 4); ctx.clip();
+    ctx.fillStyle = '#fff'; ctx.fillRect(bx, 0, G.bar, H);
     ctx.fillStyle = POLE; const off = reduce.matches ? 0 : (now / 40) % 28;
-    for (let x = -40 + off; x < W + 40; x += 28) { ctx.beginPath(); ctx.moveTo(x, by); ctx.lineTo(x + 14, by); ctx.lineTo(x - 2, by + G.bar); ctx.lineTo(x - 16, by + G.bar); ctx.fill(); }
+    for (let y = -40 - off; y < H + 40; y += 28) { ctx.beginPath(); ctx.moveTo(bx, y); ctx.lineTo(bx, y + 14); ctx.lineTo(bx + G.bar, y + 30); ctx.lineTo(bx + G.bar, y + 16); ctx.fill(); }
     ctx.restore();
-    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(G.f - 3, by, W - 2 * G.f + 6, G.bar);
-    // trays
-    const ty = G.innerBottom + 3;
+    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(bx, G.top - 2, G.bar, G.innerH + 4);
+    // tray on the right: the barber's half on top, yours below
+    ctx.fillStyle = '#5a361e';
+    ctx.beginPath(); ctx.roundRect(G.right + 4, G.top, G.tray - 6, G.innerH / 2 - 3, 7); ctx.fill();
     ctx.fillStyle = tset.has(0) ? SUN : '#5a361e';
-    ctx.beginPath(); ctx.roundRect(W / 2 + 3, ty, W / 2 - G.f - 3, G.tray - 6, 8); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(G.right + 4, G.mid + 3, G.tray - 6, G.innerH / 2 - 3, 7); ctx.fill();
     if (tset.has(0)) { ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); }
-    ctx.fillStyle = '#5a361e'; ctx.beginPath(); ctx.roundRect(G.f, ty, W / 2 - G.f - 3, G.tray - 6, 8); ctx.fill();
     for (const side of ['me', 'ai']) for (let k = 0; k < S.off[side]; k++) {
       const { x, y } = offXY(side, k);
       ctx.fillStyle = side === 'me' ? COLORS[hero] : COLORS[rival]; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.roundRect(x - 3, y - (G.tray - 14) / 2, 6, G.tray - 14, 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(x - (G.tray - 16) / 2, y - 3, G.tray - 16, 6, 2); ctx.fill(); ctx.stroke();
     }
-    if (tset.has(0)) { ctx.fillStyle = INK; ctx.font = `800 ${Math.round(G.tray * 0.45)}px Rubik,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('להוציא ⬇', W * 0.75, trayMid()); }
+    // where a dragged checker would land
+    ctx.setLineDash([5, 4]); ctx.lineWidth = 3; ctx.strokeStyle = INK;
+    for (const p of tset) if (p >= 1) {
+      const n = S.pts[p] > 0 ? S.pts[p] : 0, at = checkerXY(p, n, n + 1);
+      ctx.beginPath(); ctx.arc(at.x, at.y, G.r - 1, 0, 7); ctx.fillStyle = '#ffffffb0'; ctx.fill(); ctx.stroke();
+    }
+    ctx.setLineDash([]);
     // checkers
     for (let p = 1; p <= 24; p++) {
       let n = Math.abs(S.pts[p]); if (!n) continue;
       const side = S.pts[p] > 0 ? 'me' : 'ai';
       if (drag?.moved && drag.from === p) n--;
       if (flying && flying.lift === p) n--;
-      const shown = Math.min(n, 15);
-      for (let k = 0; k < shown; k++) {
-        const { x, y } = checkerXY(p, k, shown);
-        const top = k === shown - 1;
-        checker(x, y, side, top && side === 'me' && !busy && (sel === p || (sel == null && movable.has(p))));
+      for (let k = 0; k < n; k++) {
+        const { x, y } = checkerXY(p, k, n);
+        checker(x, y, side, k === n - 1 && side === 'me' && !busy && !drag?.moved && movable.has(p));
       }
     }
     for (const side of ['me', 'ai']) {
       let n = S.bar[side];
       if (side === 'me' && drag?.moved && drag.from === 25) n--;
       if (flying && flying.lift === (side === 'me' ? 'barMe' : 'barAi')) n--;
-      for (let k = 0; k < n; k++) { const { x, y } = barXY(side, k); checker(x, y, side, side === 'me' && k === n - 1 && !busy && (sel === 25 || (sel == null && movable.has(25)))); }
+      for (let k = 0; k < n; k++) { const { x, y } = barXY(side, k); checker(x, y, side, side === 'me' && k === n - 1 && !busy && movable.has(25)); }
     }
+    // dice on the board
+    drawDice('ai', oppDice, oppUsed, oppRolling, now);
+    drawDice('me', myDice, T ? T.played.length : 0, myRolling, now);
     if (flying) {
       const k = Math.min(1, (now - flying.t0) / flying.dur), e = 1 - (1 - k) ** 3;
       const x = flying.a.x + (flying.b.x - flying.a.x) * e, y = flying.a.y + (flying.b.y - flying.a.y) * e - Math.sin(k * Math.PI) * G.r * 1.2;
@@ -162,39 +208,23 @@
   }
   function loop(now) { draw(now); requestAnimationFrame(loop); }
 
+  // The buttons sit on the board around your dice; the status line in the barber's half while it is your turn.
+  function placeControls() {
+    if (!G) return;
+    const me = diceSpot('me'), ai = diceSpot('ai');
+    Object.assign($('ctl').style, { left: me.x + 'px', top: me.y + 'px' });
+    Object.assign($('status').style, { left: ai.x + 'px', top: ai.y + 'px' });
+    const s = DIE(), n = myDice.length === 1 ? 1 : 2;
+    $('ctl').style.gap = (phase === 'move' ? n * s + (n - 1) * 8 + 22 : 10) + 'px';
+  }
+
   // ---------- helpers ----------
   const sleep = ms => new Promise(r => setTimeout(r, reduce.matches ? Math.min(ms, 60) : ms));
   const roll = () => 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 6);   // fair: every face 1/6
-  const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
-  function dieEl(n, used, rolling) {
-    const d = document.createElement('span'); d.className = 'die' + (used ? ' used' : '') + (rolling ? ' rolling' : '');
-    d.setAttribute('aria-label', String(n));
-    for (let c = 1; c <= 9; c++) { const i = document.createElement('i'); if (!PIPS[n].includes(c)) i.style.visibility = 'hidden'; d.appendChild(i); }
-    return d;
-  }
-  function showDice(el, values, usedCount = 0, rolling = false) {
-    // The barber's strip is narrow: a double shows as two dice and "x2".
-    if (el.id === 'oppDice' && values.length === 4) {
-      const x = document.createElement('b'); x.className = 'times'; x.textContent = '×2';
-      return el.replaceChildren(dieEl(values[0], usedCount >= 4, rolling), dieEl(values[1], usedCount >= 4, rolling), x);
-    }
-    el.replaceChildren(...values.map((v, i) => dieEl(v, i < usedCount, rolling)));
-  }
-  function paintMyDice() {
-    if (!T) return showDice($('myDice'), myDice);
-    // order the shown dice so the used ones come first
-    const left = T.dice.slice(); const used = [];
-    for (const s of T.played) { left.splice(left.indexOf(s.die), 1); used.push(s.die); }
-    showDice($('myDice'), used.concat(left), used.length);
-  }
-  async function animateRoll(el, final, count) {
-    for (let i = 0; i < 7; i++) { showDice(el, Array.from({ length: count }, roll), 0, true); await sleep(60); }
-    showDice(el, final);
-  }
   let bubbleTimer = 0;
   function say(list) {
     const text = Array.isArray(list) ? list[Math.floor(Math.random() * list.length)] : list;
-    const b = $('bubble'); b.textContent = text; b.classList.add('show');
+    const b = $('bubble'); b.textContent = text; b.title = text; b.classList.add('show');
     clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => b.classList.remove('show'), 2800);
   }
   const status = t => { $('status').textContent = t || ''; };
@@ -216,125 +246,125 @@
     meMars: ['מארס?! אל תספר לאף אחד שזה קרה']
   };
 
-  // Steps are in that side's view; convert to board places for the flight.
   async function animateStep(side, s, dur) {
     const fromAbs = s.from === 25 ? 'bar' : side === 'me' ? s.from : 25 - s.from;
     const toAbs = s.to === 0 ? 'off' : side === 'me' ? s.to : 25 - s.to;
     const fromK = fromAbs === 'bar' ? S.bar[side] - 1 : Math.abs(S.pts[fromAbs]) - 1;
-    const a = fromAbs === 'bar' ? barXY(side, fromK) : checkerXY(fromAbs, Math.min(fromK, 14), Math.abs(S.pts[fromAbs]));
-    const destN = toAbs === 'off' ? S.off[side] : (Math.sign(S.pts[toAbs]) === (side === 'me' ? 1 : -1) ? Math.abs(S.pts[toAbs]) : 0);
-    const b = toAbs === 'off' ? offXY(side, destN) : checkerXY(toAbs, Math.min(destN, 14), destN + 1);
+    const a = fromAbs === 'bar' ? barXY(side, fromK) : checkerXY(fromAbs, fromK, Math.abs(S.pts[fromAbs]));
+    const mineThere = toAbs !== 'off' && Math.sign(S.pts[toAbs]) === (side === 'me' ? 1 : -1);
+    const destN = toAbs === 'off' ? S.off[side] : (mineThere ? Math.abs(S.pts[toAbs]) : 0);
+    const b = toAbs === 'off' ? offXY(side, destN) : checkerXY(toAbs, destN, destN + 1);
     flying = { side, a, b, t0: performance.now(), dur, lift: fromAbs === 'bar' ? (side === 'me' ? 'barMe' : 'barAi') : fromAbs };
     await sleep(dur);
     flying = null;
-    const before = { ...S.bar };
+    const other = side === 'me' ? 'ai' : 'me', before = S.bar[other];
     S = E.unview(E.step(E.view(S, side), s.from, s.die), side);
-    return S.bar[side === 'me' ? 'ai' : 'me'] > before[side === 'me' ? 'ai' : 'me'];   // was it a hit?
+    return S.bar[other] > before;   // a hit?
   }
 
   // ---------- turns ----------
   function setButtons() {
-    const rolling = phase === 'roll';
-    $('rollBtn').hidden = !rolling; $('rollBtn').classList.toggle('go', rolling);
-    const finished = phase === 'move' && T && T.played.length >= T.total;
-    $('doneBtn').hidden = !(phase === 'move');
+    $('rollBtn').hidden = phase !== 'roll'; $('rollBtn').classList.toggle('go', phase === 'roll');
+    const moving = phase === 'move';
+    const finished = moving && T && T.played.length >= T.total;
+    $('doneBtn').hidden = !moving; $('undoBtn').hidden = !moving;
     $('doneBtn').disabled = !finished || busy;
-    $('doneBtn').classList.toggle('go', finished && !busy);
-    $('undoBtn').disabled = !(phase === 'move' && history.length && !busy);
+    $('doneBtn').classList.toggle('go', !!finished && !busy);
+    $('undoBtn').disabled = !(moving && history.length && !busy);
+    placeControls();
+  }
+
+  async function rollAnim(side, values) {
+    if (side === 'me') { myDice = values; myRolling = true; } else { oppDice = values; oppRolling = true; oppUsed = 0; }
+    placeControls();
+    await sleep(520);
+    if (side === 'me') myRolling = false; else oppRolling = false;
   }
 
   async function opening() {
-    phase = 'opening'; setButtons();
-    status('מי מתחיל? כל אחד מגלגל קוביה אחת');
+    phase = 'opening'; setButtons(); myDice = []; oppDice = [];
+    status('מי מתחיל? כל אחד מגלגל קוביה');
     await sleep(500);
     for (;;) {
       const a = roll(), b = roll();
-      await Promise.all([animateRoll($('myDice'), [a], 1), animateRoll($('oppDice'), [b], 1)]);
+      await Promise.all([rollAnim('me', [a]), rollAnim('ai', [b])]);
       if (a === b) { status('שוויון! עוד פעם'); await sleep(900); continue; }
-      await sleep(500);
-      if (a > b) { status(`יצא לך ${a} מול ${b}, אתה מתחיל עם שתי הקוביות`); return startMyTurn(a, b); }
-      status(`${NAMES[rival]} מתחיל עם ${b} מול ${a}`); await sleep(700);
+      await sleep(700);
+      myDice = []; oppDice = [];
+      if (a > b) return startMyTurn(a, b, `${a} מול ${b}: אתה מתחיל`);
+      status(''); say(`${b} מול ${a}, אני מתחיל`); await sleep(500);
       return aiTurn(b, a);
     }
   }
 
-  function startMyTurn(d1, d2) {
-    phase = 'move'; myDice = E.diceList(d1, d2);
-    T = E.turn(E.view(S, 'me'), d1, d2); history = []; sel = null; targets = [];
-    refreshMovable(); paintMyDice(); setButtons();
+  function startMyTurn(d1, d2, note) {
+    phase = 'move'; myDice = E.diceList(d1, d2); oppDice = [];
+    T = E.turn(E.view(S, 'me'), d1, d2); history = []; drag = null;
+    refreshMovable(); setButtons();
     if (d1 === d2 && Math.random() < 0.5) say(LINES.meDouble);
     if (T.total === 0) {
-      status('אין לך מהלך חוקי עם הקוביות האלה'); say(LINES.meBlocked);
+      status('אין מהלך חוקי עם הקוביות האלה'); say(LINES.meBlocked);
       busy = true; setButtons();
-      return sleep(1500).then(() => { busy = false; endMyTurn(); });
+      return sleep(1600).then(() => { busy = false; endMyTurn(); });
     }
-    status(T.total < T.dice.length ? `אפשר לשחק רק ${T.total} מהקוביות` : 'לחצו על אבן כדי לראות לאן היא יכולה ללכת, או גררו אותה');
+    const hint = T.total < T.dice.length ? `אפשר לשחק רק ${T.total} מהקוביות. ` : '';
+    status((note ? note + '. ' : '') + hint + 'לחיצה על אבן מזיזה בקוביה הגבוהה, או גררו אותה');
   }
 
   async function myRoll() {
     if (phase !== 'roll') return;
     phase = 'rolling'; setButtons(); status('');
     const d1 = roll(), d2 = roll();
-    await animateRoll($('myDice'), d1 === d2 ? [d1, d1, d1, d1] : [d1, d2], d1 === d2 ? 4 : 2);
+    await rollAnim('me', E.diceList(d1, d2));
     startMyTurn(d1, d2);
   }
 
-  function select(from) {
-    sel = from;
-    targets = from == null ? [] : E.targetsFrom(E.view(S, 'me'), T, from);
+  async function play(steps) {
+    if (busy || !steps.length) return;
+    busy = true; setButtons(); status('');
+    history.push({ S: E.clone(S), played: T.played.slice() });
+    const firstOff = S.off.me === 0;
+    let hitOne = false;
+    for (const s of steps) { hitOne = (await animateStep('me', s, 170)) || hitOne; T.played.push(s); }
+    busy = false;
+    refreshMovable(); setButtons();
+    if (hitOne) say(LINES.meHit);
+    if (firstOff && S.off.me > 0) say(LINES.meBearing);
+    if (E.result(S)) return finish();
+    if (T.played.length >= T.total) status('סיימת. ✓ לסיום התור, ↶ לביטול');
   }
 
-  async function moveTo(target) {
-    if (busy) return;
-    busy = true; setButtons();
-    history.push({ S: E.clone(S), played: T.played.slice() });
-    const startedBearing = S.off.me === 0;
-    sel = null; targets = [];
-    let hitOne = false;
-    for (const s of target.steps) {
-      hitOne = (await animateStep('me', s, 170)) || hitOne;
-      T.played.push(s);
-    }
-    busy = false;
-    refreshMovable(); paintMyDice(); setButtons();
-    if (hitOne) say(LINES.meHit);
-    if (startedBearing && S.off.me > 0) say(LINES.meBearing);
-    if (E.result(S)) return finish();
-    if (T.played.length >= T.total) status('סיימת את המהלכים. לחצו "סיום התור" או בטלו מהלך');
-    else status('');
+  // Tap: the higher die this checker can use, else the lower one; nothing if neither.
+  function tapMove(from) {
+    const legal = E.legalSteps(E.view(S, 'me'), T).filter(s => s.from === from).sort((a, b) => b.die - a.die);
+    if (legal.length) play([legal[0]]);
   }
 
   function undo() {
     if (busy || !history.length) return;
-    const h = history.pop(); S = h.S; T.played = h.played; select(null);
-    refreshMovable(); paintMyDice(); setButtons(); status('');
+    const h = history.pop(); S = h.S; T.played = h.played;
+    refreshMovable(); setButtons(); status('');
   }
 
   function endMyTurn() {
-    if (busy) return;
-    sel = null; targets = []; T = null; history = []; movable = new Set();
-    showDice($('myDice'), myDice, myDice.length);
+    if (busy || phase !== 'move') return;
+    T = null; history = []; movable = new Set(); myDice = [];
     aiTurn();
   }
 
   async function aiTurn(o1, o2) {
-    phase = 'ai'; setButtons(); status(`${NAMES[rival]} משחק…`);
-    await sleep(500);
+    phase = 'ai'; setButtons(); status('');
+    await sleep(450);
     let d1 = o1, d2 = o2;
-    if (d1 == null) { d1 = roll(); d2 = roll(); await animateRoll($('oppDice'), d1 === d2 ? [d1, d1, d1, d1] : [d1, d2], d1 === d2 ? 4 : 2); }
-    else showDice($('oppDice'), [d1, d2]);
-    oppDice = E.diceList(d1, d2);
+    if (d1 == null) { d1 = roll(); d2 = roll(); await rollAnim('ai', E.diceList(d1, d2)); }
+    else { oppDice = E.diceList(d1, d2); oppUsed = 0; }
     if ((d1 === 6 && d2 === 5) || (d1 === 5 && d2 === 6)) say(LINES.aiShesh);
     else if (d1 === d2) say(LINES.aiDouble);
     await sleep(450);
     const steps = AI.choose(S, d1, d2, 1);
     if (!steps.length) { say(LINES.aiBlocked); await sleep(1200); }
     let hitOne = false;
-    for (let i = 0; i < steps.length; i++) {
-      hitOne = (await animateStep('ai', steps[i], 330)) || hitOne;
-      showDice($('oppDice'), oppDice, i + 1);
-      await sleep(90);
-    }
+    for (const s of steps) { hitOne = (await animateStep('ai', s, 330)) || hitOne; oppUsed++; await sleep(90); }
     paintOff();
     if (hitOne) say(LINES.aiHit);
     if (E.result(S)) return finish();
@@ -343,7 +373,7 @@
   }
 
   function finish() {
-    phase = 'over'; movable = new Set(); setButtons(); sel = null; targets = [];
+    phase = 'over'; movable = new Set(); setButtons(); status('');
     const r = E.result(S), won = r.winner === 'me';
     window.ArcadeStats?.track('game_over');
     say(won ? (r.mars ? LINES.meMars : LINES.meWin) : (r.mars ? LINES.aiMars : LINES.aiWin));
@@ -368,47 +398,34 @@
     $('overlay').hidden = true;
     window.ArcadeBoard?.hide();
     window.ArcadeStats?.track('game_start');
-    S = E.start(); T = null; history = []; sel = null; targets = []; myDice = []; oppDice = [];
-    showDice($('myDice'), []); showDice($('oppDice'), []); paintOff();
-    say(LINES.hello);
+    S = E.start(); T = null; history = []; drag = null; myDice = []; oppDice = []; oppUsed = 0;
+    paintOff(); say(LINES.hello);
     opening();
   }
 
-  // ---------- touch: tap to see targets, or drag ----------
-  function local(e) { const b = canvas.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
-  const sourcesNow = () => (phase === 'move' && !busy ? movable : new Set());
+  // ---------- touch ----------
   const asSource = h => (h === 'bar' ? 25 : typeof h === 'number' ? h : null);
   const asTarget = h => (h === 'off' ? 0 : typeof h === 'number' ? h : null);
-
   canvas.addEventListener('pointerdown', e => {
     if (phase !== 'move' || busy) return;
-    const { x, y } = local(e), h = hit(x, y), src = asSource(h);
-    if (src != null && sourcesNow().has(src) && !(sel != null && targets.some(t => t.to === asTarget(h)) && src !== sel)) {
-      if (sel !== src) select(src);
-      drag = { x, y, sx: x, sy: y, moved: false, from: src };
-      canvas.setPointerCapture(e.pointerId);
-    } else drag = null;
+    const { x, y } = local(e), src = asSource(hit(x, y));
+    if (src == null || !movable.has(src)) { drag = null; return; }
+    drag = { from: src, sx: x, sy: y, x, y, moved: false, targets: E.targetsFrom(E.view(S, 'me'), T, src) };
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
   });
   canvas.addEventListener('pointermove', e => {
     if (!drag) return;
     const { x, y } = local(e);
     drag.x = x; drag.y = y;
-    if (!drag.moved && Math.hypot(x - drag.sx, y - drag.sy) > 8) drag.moved = true;
+    if (!drag.moved && Math.hypot(x - drag.sx, y - drag.sy) > 10) drag.moved = true;
   });
   canvas.addEventListener('pointerup', e => {
-    if (phase !== 'move' || busy) { drag = null; return; }
-    const { x, y } = local(e), h = hit(x, y);
-    if (drag?.moved) {
-      const to = asTarget(h), t = targets.find(tt => tt.to === to);
-      drag = null;
-      if (t) return moveTo(t);
-      return;                                   // dropped somewhere else: checker goes back, still selected
-    }
-    const tapped = drag; drag = null;
-    if (tapped) return;                         // a tap on a movable checker selected it
-    const to = asTarget(h), t = sel != null ? targets.find(tt => tt.to === to) : null;
-    if (t) return moveTo(t);
-    select(null);
+    const d = drag; drag = null;
+    if (!d || phase !== 'move' || busy) return;
+    if (!d.moved) return tapMove(d.from);
+    const { x, y } = local(e), to = asTarget(hit(x, y));
+    const t = d.targets.find(tt => tt.to === to);
+    if (t) play(t.steps);                       // dropped anywhere else: the checker goes back
   });
   canvas.addEventListener('pointercancel', () => { drag = null; });
 
@@ -419,23 +436,26 @@
     $('card').innerHTML = `
       <h2 id="cardTitle">איך משחקים</h2>
       <ul>
-        <li>מגלגלים, לוחצים על אבן והמשולשים שאפשר להגיע אליהם נדלקים בצהוב. לוחצים על משולש, או פשוט גוררים את האבן.</li>
-        <li>אתם זזים עם השעון: עולים בצד שמאל, יורדים בצד ימין, ומוציאים למגש הימני למטה.</li>
-        <li>אבן בודדה שנאכלת עולה על עמוד הספר באמצע, וצריכה להיכנס מחדש לפני כל מהלך אחר.</li>
-        <li>כשכל האבנים בבית (ששת המשולשים התחתונים מימין), מתחילים להוציא. מי שמוציא את כל ה-15 ראשון מנצח.</li>
-        <li>מארס: אם היריב לא הספיק להוציא אף אבן, הניצחון כפול.</li>
-        <li>טעיתם? ↶ מחזיר את המהלך עד שלוחצים "סיום התור". הקוביות הוגנות, בלי טריקים.</li>
+        <li>לחיצה על אבן מזיזה אותה בקוביה הגבוהה. אם אי אפשר, בנמוכה. הלחיצה הבאה משתמשת בקוביה שנשארה.</li>
+        <li>רוצים לבחור בעצמכם? גוררים את האבן, והמשולשים שאפשר להגיע אליהם נדלקים בצהוב.</li>
+        <li>אתם מתחילים בפינה הימנית העליונה, זזים שמאלה, יורדים, ומתקדמים ימינה לבית שלכם (ימין למטה). מוציאים למגש מימין.</li>
+        <li>אבן בודדה שנאכלת עולה על עמוד הספר באמצע, וחייבת להיכנס מחדש לפני כל מהלך אחר.</li>
+        <li>מי שמוציא את כל ה-15 ראשון מנצח. אם היריב לא הוציא אף אבן, זה מארס: ניצחון כפול.</li>
+        <li>↶ מחזיר מהלך עד שלוחצים ✓. הקוביות הוגנות, בלי טריקים.</li>
       </ul>
       <div class="row"><button class="cta" type="button" id="closeHelp">הבנתי</button></div>`;
     $('overlay').hidden = false;
     $('closeHelp').addEventListener('click', () => { $('overlay').hidden = true; });
   });
 
-  new ResizeObserver(() => layout()).observe($('tableBox'));
+  new ResizeObserver(layout).observe($('tableBox'));
+  addEventListener('resize', () => setTimeout(layout, 60));
   layout();
   requestAnimationFrame(loop);
-  // for tests
-  window.__shesh = { get state() { return S; }, get phase() { return phase; }, get turn() { return T; }, get targets() { return targets; },
-    set: (s) => { S = s; }, startMyTurn, aiTurn, xy: (p, k = 0, n = 1) => checkerXY(p, k, n), barXY, finish };
+  // for tests: board positions in screen coordinates, whichever way the page is turned
+  window.__shesh = { get state() { return S; }, get phase() { return phase; }, get turn() { return T; },
+    set: s => { S = s; }, startMyTurn, aiTurn, finish, get dice() { return { me: myDice, ai: oppDice }; },
+    screen: (p, k = 0, n = 1) => { const c = p === 'bar' ? barXY('me', k) : p === 'off' ? { x: G.right + G.tray / 2, y: G.bottom - 20 } : checkerXY(p, k, n); return toScreen(c.x, c.y); },
+    dieSpot: side => { const c = diceSpot(side); return toScreen(c.x, c.y); } };
   newGame();
 })();

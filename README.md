@@ -79,5 +79,10 @@ Changes to `infra/analytics-worker/` on main deploy themselves (the **Set up ana
 Standard backgammon rules, no doubling cube, fair dice (`crypto.getRandomValues`). You play as your barber; the other
 barber is the opponent. `assets/engine.js` holds the rules (no DOM, tested in `tests/backgammon.test.mjs`, including
 300 random full games), `assets/ai.js` the barber's choices (scores every end position: race, safety, points, primes,
-hits), `assets/table.js` the board. Portrait board: points run down both sides, the bar across the middle is a barber
-pole. Tap a checker to light up where it can go, or drag it. Weekly table: 1 point a win, 2 for mars.
+hits), `assets/table.js` the board.
+
+Played sideways: the classic landscape board, header across the top. On a phone held upright the whole page is turned
+a quarter (`html.rot`), so it reads straight once the phone is turned, even with rotation lock on; fixed layers (end
+card, weekly table) turn with it. Dice land on the board: yours on the right half, the barber's on the left, with
+undo and done beside your dice. A tap moves a checker by the higher die it can use, else the lower, else nothing;
+dragging lights up every legal target (including both dice on one checker). Weekly table: 1 point a win, 2 for mars.

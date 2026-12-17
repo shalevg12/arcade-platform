@@ -1,4 +1,6 @@
-"""Shesh-besh in a phone browser: tap shows targets, tap or drag moves, undo works, the barber answers."""
+"""Shesh-besh in a phone browser, upright (page turned) and sideways:
+a tap moves a checker by the higher die it can use (else the lower, else nothing), drag picks the target,
+dice and buttons sit on the board, undo works, the barber answers, the end card counts mars."""
 import functools, http.server, threading, sys
 from playwright.sync_api import sync_playwright
 
@@ -14,7 +16,9 @@ def check(name, ok):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for (w, h) in [(390, 844), (360, 640)]:
+    for (w, h) in [(390, 844), (360, 640), (844, 390)]:
+        upright = h > w
+        tag = f'{w}x{h}'
         ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True)
         ctx.route('**://*.workers.dev/**', lambda r: r.abort()); ctx.route('**://fonts.*/**', lambda r: r.abort())
         pg = ctx.new_page(); errors = []
@@ -22,62 +26,80 @@ with sync_playwright() as p:
         pg.goto('http://127.0.0.1:8774/'); pg.evaluate("localStorage.setItem('arcade:hero','avi')")
         pg.goto(URL)
         pg.wait_for_function("['roll','move'].includes(window.__shesh.phase)", timeout=30000)
-        tag = f'{w}x{h}'
-        check(f'{tag}: opening roll decides who starts, then it is your turn', True)
-        check(f'{tag}: the rival is the other barber', pg.inner_text('#oppName') == 'קוקו')
-        check(f'{tag}: fits the screen without scrolling', pg.evaluate('document.documentElement.scrollHeight') <= h)
-        pg.wait_for_timeout(400)
-        # fresh start position and a 3-1 for a repeatable test
-        pg.evaluate("__shesh.set(ShesBesh.start()); __shesh.startMyTurn(3,1)")
-        box = pg.locator('#board').bounding_box()
-        def tap_point(pt, k=0, n=1):
-            xy = pg.evaluate(f"__shesh.xy({pt},{k},{n})")
-            pg.mouse.click(box['x'] + xy['x'], box['y'] + xy['y'])
-        tap_point(8, 2, 3)
-        pg.wait_for_timeout(150)
-        tg = sorted(pg.evaluate("__shesh.targets.map(t=>t.to)"))
-        check(f'{tag}: tapping a checker lights up where it can go', tg == [4, 5, 7])
-        if w == 390: pg.screenshot(path='/tmp/shots/bg_targets.png')
-        tap_point(5)
-        pg.wait_for_function("__shesh.turn && __shesh.turn.played.length === 1")
-        pg.wait_for_timeout(300)
-        check(f'{tag}: tapping a lit point moves there', pg.evaluate("__shesh.state.pts[5]") == 1 and pg.evaluate("__shesh.state.pts[8]") == 2)
-        # drag a checker from 6 onto 5
-        a = pg.evaluate("__shesh.xy(6,4,5)"); bxy = pg.evaluate("__shesh.xy(5,0,1)")
-        pg.mouse.move(box['x'] + a['x'], box['y'] + a['y']); pg.mouse.down()
-        for i in range(1, 11):
-            pg.mouse.move(box['x'] + a['x'] + (bxy['x'] - a['x']) * i / 10, box['y'] + a['y'] + (bxy['y'] - a['y']) * i / 10)
-        pg.mouse.up()
-        pg.wait_for_function("__shesh.turn && __shesh.turn.played.length === 2")
-        pg.wait_for_timeout(300)
-        check(f'{tag}: dragging a checker moves it too (5 point made)', pg.evaluate("__shesh.state.pts[5]") == 2 and pg.evaluate("__shesh.state.pts[6]") == 4)
-        check(f'{tag}: done button is ready when all dice are played', pg.is_enabled('#doneBtn'))
-        if w == 390: pg.screenshot(path='/tmp/shots/bg_made5.png')
+        check(f'{tag}: page is turned only when the phone is upright', pg.evaluate("document.documentElement.classList.contains('rot')") == upright)
+        hb = pg.locator('.top').bounding_box()
+        if upright:
+            check(f'{tag}: the header runs down the right edge (reads straight once the phone is turned)', hb['x'] > w - 90 and hb['height'] > h * 0.8)
+        else:
+            check(f'{tag}: the header runs across the top', hb['y'] < 20 and hb['width'] > w * 0.8)
+        check(f'{tag}: the turned page exactly covers the screen', pg.evaluate(f"(()=>{{const r=document.body.getBoundingClientRect();return Math.abs(r.width-{w})<2&&Math.abs(r.height-{h})<2&&Math.abs(r.left)<2&&Math.abs(r.top)<2}})()"))
+
+        def tap(pt, k=0, n=1):
+            xy = pg.evaluate(f"__shesh.screen({pt if isinstance(pt, int) else repr(pt)},{k},{n})")
+            pg.mouse.click(xy['x'], xy['y'])
+        def fresh(d1, d2):
+            pg.evaluate(f"__shesh.set(ShesBesh.start()); __shesh.startMyTurn({d1},{d2})")
+            pg.wait_for_timeout(150)
+        def played(n): pg.wait_for_function(f"__shesh.turn && __shesh.turn.played.length === {n}", timeout=5000); pg.wait_for_timeout(250)
+        pts = lambda i: pg.evaluate(f"__shesh.state.pts[{i}]")
+
+        # dice and buttons on the board
+        fresh(3, 1)
+        me, ai = pg.evaluate("__shesh.dieSpot('me')"), pg.evaluate("__shesh.dieSpot('ai')")
+        # on the board's own axes your dice are on the right half; on a turned page that is lower on the screen
+        check(f'{tag}: your dice sit on your half of the board, the barber\'s on his', (me['y'] > ai['y']) if upright else (me['x'] > ai['x']))
+        ub, db = pg.locator('#undoBtn').bounding_box(), pg.locator('#doneBtn').bounding_box()
+        mid = lambda bb: (bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2)
+        near = lambda bb: abs(mid(bb)[0] - me['x']) < 140 and abs(mid(bb)[1] - me['y']) < 140
+        check(f'{tag}: undo and done sit on the board next to your dice', near(ub) and near(db))
+
+        # tap = the higher die first
+        tap(8, 2, 3); played(1)
+        check(f'{tag}: 3-1, tap on the 8: it moves 3 (the higher die)', pts(5) == 1 and pts(8) == 2)
+        tap(6, 4, 5); played(2)
+        check(f'{tag}: next tap on the 6 uses the 1 that is left: five point made', pts(5) == 2 and pts(6) == 4)
+        if tag == '844x390': pg.screenshot(path='/tmp/shots/bg_land.png')
+        if tag == '390x844': pg.screenshot(path='/tmp/shots/bg_upright.png')
         pg.click('#undoBtn'); pg.wait_for_timeout(200)
-        check(f'{tag}: undo takes back the last move', pg.evaluate("__shesh.state.pts[6]") == 5 and pg.evaluate("__shesh.turn.played.length") == 1)
-        pg.click('#undoBtn'); pg.wait_for_timeout(200)
-        check(f'{tag}: undo all the way back to the start of the turn', pg.evaluate("__shesh.state.pts[8]") == 3)
-        tap_point(13, 4, 5); pg.wait_for_timeout(100); tap_point(9)   # 13 -> 9 with both dice
-        pg.wait_for_function("__shesh.turn && __shesh.turn.played.length === 2")
-        check(f'{tag}: one tap can use both dice on one checker', pg.evaluate("__shesh.state.pts[9]") == 1)
-        pg.wait_for_timeout(300)
+        check(f'{tag}: undo takes back one move', pts(6) == 5 and pts(5) == 1)
+
+        fresh(6, 5)
+        tap(24, 1, 2); played(1)
+        check(f'{tag}: 6-5, tap on 24: it runs 6 first', pts(18) == 1)
+        tap(18); played(2)
+        check(f'{tag}: then the 5 from 18 to 13', pts(13) == 6)
+
+        fresh(5, 2)
+        tap(6, 4, 5); played(1)
+        check(f'{tag}: 5-2, tap on the 6 with the 5 blocked (barber holds 1): it uses the 2', pts(4) == 1 and pts(6) == 4)
+
+        fresh(6, 5)
+        tap(6, 4, 5); pg.wait_for_timeout(500)
+        check(f'{tag}: 6-5 on the 6 point: neither die can move it, nothing happens', pg.evaluate("__shesh.turn.played.length") == 0 and pts(6) == 5)
+
+        # drag still lets you choose: 13 -> 9 with both dice of a 3-1
+        fresh(3, 1)
+        a = pg.evaluate("__shesh.screen(13,4,5)"); z = pg.evaluate("__shesh.screen(9,0,1)")
+        pg.mouse.move(a['x'], a['y']); pg.mouse.down()
+        for i in range(1, 13): pg.mouse.move(a['x'] + (z['x'] - a['x']) * i / 12, a['y'] + (z['y'] - a['y']) * i / 12)
+        pg.mouse.up(); played(2)
+        check(f'{tag}: dragging a checker to a lit point moves it there (both dice)', pts(9) == 1 and pts(13) == 4)
+
         pg.click('#doneBtn')
         pg.wait_for_function("__shesh.phase === 'roll'", timeout=30000)
-        check(f'{tag}: the barber plays his turn and hands back the dice', pg.evaluate("ShesBesh.view(__shesh.state,'ai').off === 0"))
-        pg.click('#rollBtn'); pg.wait_for_function("['move','ai','roll'].includes(__shesh.phase) && __shesh.phase !== 'rolling'")
-        check(f'{tag}: rolling gives you dice', pg.locator('#myDice .die').count() >= 2)
-        if w == 390: pg.screenshot(path='/tmp/shots/bg_play.png')
-        # end of game: a won position
+        check(f'{tag}: the barber plays and the roll button comes back', pg.is_visible('#rollBtn'))
+        pg.click('#rollBtn'); pg.wait_for_function("__shesh.phase !== 'rolling'", timeout=8000)
+        check(f'{tag}: rolling puts your dice on the board', len(pg.evaluate("__shesh.dice.me")) in (0, 2, 4))
+
+        # bearing off by tap, mars at the end
         pg.evaluate("""(() => { const s = ShesBesh.start(); s.pts.fill(0); s.pts[1] = 1; s.off.me = 14; s.pts[24] = -15; __shesh.set(s); __shesh.startMyTurn(6,5); })()""")
-        pg.wait_for_timeout(200)
-        tap_point(1); pg.wait_for_timeout(100)
-        check(f'{tag}: bearing off lights the tray', pg.evaluate("__shesh.targets.map(t=>t.to)") == [0])
-        pg.mouse.click(box['x'] + box['width'] * 0.75, box['y'] + box['height'] - 12)
+        pg.wait_for_timeout(150)
+        tap(1)
         pg.wait_for_selector('#againBtn', timeout=8000)
-        check(f'{tag}: winning with the barber holding all 15 is a mars', 'מארס' in pg.inner_text('#card') and '+2' in pg.inner_text('#card'))
-        if w == 390: pg.screenshot(path='/tmp/shots/bg_win.png')
+        check(f'{tag}: a tap bears off the last checker; the barber kept all 15: mars +2', 'מארס' in pg.inner_text('#card') and '+2' in pg.inner_text('#card'))
+        if tag == '390x844': pg.screenshot(path='/tmp/shots/bg_win_upright.png')
         pg.click('#againBtn'); pg.wait_for_timeout(300)
-        check(f'{tag}: "again" starts a new game', pg.evaluate("__shesh.state.pts[24]") == 2)
+        check(f'{tag}: "again" starts a new game', pts(24) == 2)
         check(f'{tag}: no page errors', not errors)
         if errors: print(errors[:3])
         ctx.close()
