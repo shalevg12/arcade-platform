@@ -19,3 +19,8 @@ html[data-hero] .duo::before { display: none; }
 html[data-hero] .choices > .driver[aria-pressed="true"]::after { display: none; }
 html[data-hero] .choices { flex: 0 1 auto; }
 html[data-hero] .choices > .driver { flex: 0 0 auto; height: clamp(150px, 30vh, 240px); }
+
+/* ...and the result screens stop offering "pick another barber" (it would lead to a screen with one barber). */
+html[data-hero] #overlay [data-action="home"],
+html[data-hero] #changeBtn,
+html[data-hero] #switch { display: none; }

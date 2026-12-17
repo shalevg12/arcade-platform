@@ -56,3 +56,40 @@ test('GET /report needs the token', async () => {
   assert.equal((await res.json()).days, 7);
   assert.equal((await worker.fetch(new Request('https://w.example/report?token=x'), { ...env, REPORT_TOKEN: undefined })).status, 403);
 });
+
+import { cleanScore, cleanNick, weekOf } from '../infra/analytics-worker/worker.js';
+const score = { brand: 'gabay', game: 'flappy', bid: 'abcdef0123456789abcd', nick: 'דני', hero: 'avi', score: 23 };
+
+test('leaderboard accepts a nickname and a plausible score, rejects the rest', () => {
+  assert.deepEqual(cleanScore(score), score);
+  assert.equal(cleanNick('  Dani  K '), 'Dani K');
+  for (const bad of ['a', 'x'.repeat(15), 'http://x.co', '0541234567', 'זונה123', '<b>', '']) assert.equal(cleanNick(bad), null, bad);
+  for (const bad of [{ ...score, score: 0 }, { ...score, score: 1000 }, { ...score, game: 'battle' }, { ...score, hero: 'x' }, { ...score, bid: 'short' }, { ...score, nick: 'f u c k' }])
+    assert.equal(cleanScore(bad), null, JSON.stringify(bad));
+});
+
+test('the week starts on Sunday, Israel time', () => {
+  assert.equal(weekOf(new Date('2026-12-17T10:00:00Z')), '2026-12-13');   // Thursday
+  assert.equal(weekOf(new Date('2026-12-19T22:30:00Z')), '2026-12-20');   // Sunday 00:30 in Israel (UTC+2)
+  assert.equal(weekOf(new Date('2026-12-19T21:30:00Z')), '2026-12-13');   // still Saturday 23:30 in Israel
+  assert.equal(weekOf(new Date('2026-12-13T00:00:00Z')), '2026-12-13');
+});
+
+test('POST /s stores the score and answers with rank and table; GET /top lists the week', async () => {
+  const calls = [];
+  const env = { ALLOWED_ORIGINS: 'https://shalevg12.github.io', DB: { prepare: sql => ({ bind: (...args) => {
+    calls.push({ sql, args });
+    return { first: async () => sql.includes('RETURNING') ? { score: 23 } : { rank: 2, players: 5 },
+             all: async () => ({ results: [{ id: 1, nick: 'רון', hero: 'koko', score: 40, me: 0 }, { id: 2, nick: 'דני', hero: 'avi', score: 23, me: 1 }] }) };
+  } }) } };
+  const res = await worker.fetch(new Request('https://w.example/s', { method: 'POST', body: JSON.stringify(score), headers: { origin: 'https://shalevg12.github.io' } }), env);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('access-control-allow-origin'), 'https://shalevg12.github.io');
+  const j = await res.json();
+  assert.equal(j.rank, 2); assert.equal(j.improved, true); assert.equal(j.top[1].me, true);
+  assert.ok(!JSON.stringify(j).includes(score.bid), 'never echoes device ids');
+  const top = await worker.fetch(new Request('https://w.example/top?brand=gabay&game=flappy'), env);
+  assert.equal((await top.json()).top.length, 2);
+  assert.equal((await worker.fetch(new Request('https://w.example/s', { method: 'POST', body: JSON.stringify({ ...score, score: 5000 }) }), env)).status, 400);
+  assert.equal((await worker.fetch(new Request('https://w.example/hide?token=nope&id=1'), { ...env, REPORT_TOKEN: 'secret' })).status, 403);
+});

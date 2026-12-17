@@ -47,7 +47,7 @@ export function transformHtml(html, { brand, gameKey, relRoot }) {
   // 2. Analytics goes first in <head> so games can call ArcadeStats immediately.
   const tag = `<script src="${relRoot}core/analytics.js" data-endpoint="${esc(brand.analytics.endpoint)}" data-brand="${esc(brand.id)}" data-game="${esc(gameKey)}"></script>`;
   if (!/<head[^>]*>/i.test(html)) throw new Error(`no <head> in page for ${gameKey}`);
-  html = html.replace(/<head[^>]*>/i, m => `${m}\n  ${tag}\n  <script src="${relRoot}core/hero.js"></script>`);
+  html = html.replace(/<head[^>]*>/i, m => `${m}\n  ${tag}\n  <script src="${relRoot}core/hero.js"></script>\n  <script src="${relRoot}core/board.js" defer></script>`);
   html = html.replace(/<\/head>/i, `  <link rel="stylesheet" href="${relRoot}core/arcade.css">\n</head>`);
   // 3. Optional theme overrides.
   if (brand.theme && Object.keys(brand.theme).length) html = html.replace(/<\/head>/i, `  <link rel="stylesheet" href="${relRoot}core/brand.css">\n</head>`);
@@ -65,7 +65,7 @@ export function build(id, { outDir = join(ROOT, 'dist') } = {}) {
   const out = join(outDir, id);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(join(out, 'core'), { recursive: true });
-  for (const f of ['analytics.js', 'hero.js', 'arcade.css']) cpSync(join(ROOT, 'core', f), join(out, 'core', f));
+  for (const f of ['analytics.js', 'hero.js', 'board.js', 'arcade.css']) cpSync(join(ROOT, 'core', f), join(out, 'core', f));
   cpSync(join(ROOT, 'core', 'faces'), join(out, 'core', 'faces'), { recursive: true });
   cpSync(join(ROOT, 'core', 'ads', 'ads.js'), join(out, 'core', 'ads.js'));
   if (brand.theme && Object.keys(brand.theme).length) {

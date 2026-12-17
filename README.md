@@ -58,3 +58,15 @@ Game copy and characters are still barbershop-specific inside the game code (Avi
 2. Check every game on the new URL on a phone.
 3. Replace `index.html` in the old `barberPortal` repo with a redirect to the new portal, so the printed QR keeps working.
 4. Later, buy a domain and point the QR at it, so hosting can move without reprinting.
+
+
+## Weekly leaderboard
+
+`core/board.js` (injected by the build) asks for a nickname once after a round, publishes the score to the collector
+(`POST /s`) and shows the week's top 10. The week starts Sunday 00:00 Israel time. Battle has no table (no score).
+Only a nickname, the barber and the score are stored, with an anonymous random id per phone.
+
+To remove a rude nickname: open `<worker>/top?brand=gabay&game=flappy`, note the `id`, then open
+`<worker>/hide?token=<STATS_REPORT_TOKEN>&id=<id>`.
+
+After changing the worker or `schema.sql`, run the **Set up analytics** workflow again (safe to repeat).

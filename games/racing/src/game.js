@@ -82,7 +82,7 @@ function paint(alpha,dt,endPhase=0){
   updateHud();
 }
 function start(){
-  window.ArcadeStats?.track('game_start');
+  window.ArcadeStats?.track('game_start');window.ArcadeBoard?.hide();
   cancelAnimationFrame(raf);
   keys.clear();audio.unlock();audio.play('start');
   state='ready';r=run(prefs.best[prefs.driver]);prev=pose(r.b);
@@ -184,6 +184,7 @@ async function result(){
   $('#why').textContent=r.reason==='empty'?'נגמר הדלק':'הכיסא התהפך';
   if(pb&&!r.record)audio.play('best');
   window.ArcadeStats?.track('game_over');
+  window.ArcadeBoard?.over({game:'racing',score:r.distance,hero:k?'koko':'avi',into:$('.again')});
   try{
     ads??=window.BarberCommonAds?.create({gameId:'gabayRacing',playerId:()=> 'guest',deathsPerAd:2,durationSeconds:15});
     await ads?.recordGameOver();

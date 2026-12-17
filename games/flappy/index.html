@@ -172,7 +172,7 @@ function showHome(){cancelAnimationFrame(frameId);status='home';$('game').classL
 function resize(){const r=canvas.getBoundingClientRect();const oldH=H;W=r.width||innerWidth;H=r.height||innerHeight;dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.max(1,Math.floor(W*dpr));canvas.height=Math.max(1,Math.floor(H*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);if(bird&&oldH>0)bird.y=(bird.y/oldH)*H;}
 window.addEventListener('resize',()=>{if($('game').classList.contains('active')){resize();if(status!=='running')render();}});
 function start(){
-  window.ArcadeStats?.track('game_start');
+  window.ArcadeStats?.track('game_start');window.ArcadeBoard?.hide();
   cancelAnimationFrame(poseFrame);
   passedAt = -Infinity;
   lastScore = 0;
@@ -225,6 +225,7 @@ function gameOver(){status='over';window.ArcadeStats?.track('game_over');cancelA
 <button data-action="home" class="secondary">לבחור ספר אחר</button>
 <button data-action="removeAds" class="secondary">🎁 הסר פרסומות בחינם</button>
 <a class="portal-link" href="https://shalevg12.github.io/barberPortal/">→ לכל המשחקים</a>`);
+  window.ArcadeBoard?.over({game:'flappy',score,hero:choice,into:document.querySelector('#overlay .row')?.parentElement});
   getAds()?.recordGameOver();
   react($('result'), record);
 }
