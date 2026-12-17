@@ -30,10 +30,13 @@ test('analytics script is the first script in <head>', () => {
 
 test('portal links every game by relative path and no old repo URL survives', () => {
   const portal = read('index.html');
-  for (const g of ['flappy', 'runner', 'racing', 'battle']) {
+  for (const g of ['backgammon', 'flappy', 'runner', 'racing']) {
     assert.match(portal, new RegExp(`href="${g}/"`), g);
     assert.ok(existsSync(join(site, g, 'index.html')), g);
   }
+  // rock-paper-scissors left the portal but still works for anyone with the old link
+  assert.doesNotMatch(portal, /href="battle\/"/);
+  assert.ok(existsSync(join(site, 'battle', 'index.html')));
   assert.match(portal, new RegExp(brand.baseUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'share tags use the new base URL');
   assert.doesNotMatch(portal, /shalevg12\.github\.io\/(barberPortal|barber-battle|flappyBarber|templeRunMaspera|gabay-racing)/);
 });
