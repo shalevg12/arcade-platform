@@ -9,7 +9,8 @@ import {loadArt,portrait} from './art.js';
 const $=s=>document.querySelector(s);
 const buttons=[...document.querySelectorAll('.driver')];
 const prefs=load(), audio=sound(prefs.sound);
-{const h=window.ArcadeHero?.get();if(h)prefs.driver=h==='koko'?1:0;}
+{const h=window.ArcadeHero?.get();if(h)prefs.driver=h==='koko'?1:0;
+ if(window.ArcadeHero?.picked){const t=document.querySelector('.menu .brand h1');if(t)t.textContent=(prefs.driver?'קוקו':'אבי')+' לוקח את הכיסא לסיבוב!';}}
 const world=new World($('#scene'));
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const names=['אבי','קוקו'];

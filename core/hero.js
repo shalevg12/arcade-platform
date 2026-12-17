@@ -14,5 +14,8 @@
     if (!VALID.has(v)) return false;
     try { root.localStorage.setItem(KEY, v); return true; } catch (e) { return false; }
   }
-  root.ArcadeHero = Object.freeze({ get, set, KEY });
+  // Picked already (in the portal or before)? Games then show only that barber instead of asking again.
+  const picked = get(null);
+  if (picked) root.document.documentElement.setAttribute('data-hero', picked);
+  root.ArcadeHero = Object.freeze({ get, set, KEY, picked });
 })(window);

@@ -46,18 +46,18 @@ h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:cente
 
 <!-- STEP 1: choose your barber -->
 <style>
-#pick{display:grid;grid-template-rows:auto 1fr auto;gap:12px}
+#pick{display:grid;align-content:center;gap:16px}
 #pick header p{margin:6px 0 0;text-align:center;font-size:16px}
-.ring{position:relative;display:flex;border:4px solid var(--ink);border-radius:30px;overflow:hidden;box-shadow:0 8px var(--ink);min-height:420px}
+.ring{position:relative;display:flex;width:min(100%,calc(50svh * .9),440px);aspect-ratio:.9;margin-inline:auto;border:4px solid var(--ink);border-radius:30px;overflow:hidden;box-shadow:0 8px var(--ink)}
 .fighter{flex:1 1 0;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:10px;
-  padding:0 8px 16px;border:0;cursor:pointer;transition:flex-grow .5s cubic-bezier(.5,0,.2,1),opacity .4s;overflow:hidden}
+  padding:0 6px 12px;gap:8px;border:0;cursor:pointer;transition:flex-grow .5s cubic-bezier(.5,0,.2,1),opacity .4s;overflow:hidden}
 .fighter[data-who=avi]{background:radial-gradient(circle at 50% 40%,#7ff0d4,var(--avi) 70%)}
 .fighter[data-who=koko]{background:radial-gradient(circle at 50% 40%,#8fb6ff,var(--koko) 70%)}
-.fighter canvas{position:absolute;inset:0 0 70px;width:100%;height:calc(100% - 70px);pointer-events:none}
-.plate{position:relative;display:grid;justify-items:center;width:100%;max-width:170px;padding:6px 8px 8px;border:3px solid var(--ink);border-radius:16px;background:var(--cream);box-shadow:0 4px var(--ink)}
-.plate b{font:400 28px/1 var(--display)}
-.plate small{font-size:14px}
-.cta{position:relative;padding:8px 18px;border:3px solid var(--ink);border-radius:30px;background:var(--sun);box-shadow:0 4px var(--ink);font:400 18px/1 var(--display);animation:nudge 1.6s ease-in-out infinite}
+.fighter canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;pointer-events:none}
+.plate{position:relative;display:grid;justify-items:center;width:100%;max-width:150px;padding:4px 8px 6px;border:3px solid var(--ink);border-radius:16px;background:var(--cream);box-shadow:0 4px var(--ink)}
+.plate b{font:400 24px/1 var(--display)}
+.plate small{font-size:13px}
+.cta{position:relative;padding:7px 16px;border:3px solid var(--ink);border-radius:30px;background:var(--sun);box-shadow:0 4px var(--ink);font:400 18px/1 var(--display);animation:nudge 1.6s ease-in-out infinite}
 .fighter[data-who=koko] .cta{animation-delay:.8s}
 @keyframes nudge{0%,60%,100%{translate:0 0}70%{translate:0 -7px}80%{translate:0 0}88%{translate:0 -3px}}
 .fighter:focus-visible{outline:4px dashed var(--cream);outline-offset:-10px}
@@ -67,10 +67,14 @@ h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:cente
 .divider{position:relative;z-index:2;flex:0 0 22px;border-inline:3px solid var(--ink);background:repeating-linear-gradient(-35deg,var(--pole) 0 12px,#fff 12px 24px);background-size:100% 200%;animation:spin 2.4s linear infinite;transition:flex-basis .4s,opacity .3s}
 @keyframes spin{to{background-position:0 -68px}}
 .ring.done .divider{flex-basis:0;opacity:0;border:0}
-.vs{position:absolute;z-index:3;top:42%;left:50%;translate:-50% -50%;width:58px;height:58px;display:grid;place-items:center;border:3px solid var(--ink);border-radius:50%;background:var(--sun);font:400 22px var(--display);box-shadow:0 4px var(--ink);transition:scale .3s}
+.vs{position:absolute;z-index:3;top:38%;left:50%;translate:-50% -50%;width:58px;height:58px;display:grid;place-items:center;border:3px solid var(--ink);border-radius:50%;background:var(--sun);font:400 22px var(--display);box-shadow:0 4px var(--ink);transition:scale .3s}
 .ring.done .vs{scale:0}
 #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
-#pick footer{text-align:center;font-size:14px}
+#pick footer{margin-top:4px;text-align:center;font-size:14px}
+.lineup{display:grid;gap:8px;text-align:center}
+.lineup p{margin:0;font:400 17px/1 var(--display)}
+.lineup ul{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.lineup li{padding:5px 10px;border:2px solid var(--ink);border-radius:14px;background:#fff;font-size:13px;box-shadow:0 3px var(--ink)}
 .priv{font-size:12px;opacity:.65}
 </style>
 <section class="step" id="pick" aria-labelledby="pickTitle">
@@ -81,18 +85,22 @@ h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:cente
   </header>
   <div class="ring" id="ring">
     <button class="fighter" data-who="avi" aria-label="לבחור באבי, ספר נשים">
-      <canvas width="400" height="700"></canvas>
+      <canvas width="400" height="560"></canvas>
       <span class="plate"><b>אבי</b><small>ספר נשים</small></span>
       <span class="cta">לבחור</span>
     </button>
     <div class="divider" aria-hidden="true"></div>
     <button class="fighter" data-who="koko" aria-label="לבחור בקוקו, ספר גברים">
-      <canvas width="400" height="700"></canvas>
+      <canvas width="400" height="560"></canvas>
       <span class="plate"><b>קוקו</b><small>ספר גברים</small></span>
       <span class="cta">לבחור</span>
     </button>
     <span class="vs" aria-hidden="true">VS</span>
     <canvas id="fx" width="1040" height="1000"></canvas>
+  </div>
+  <div class="lineup">
+    <p>אחרי הבחירה מחכים לכם 4 משחקים</p>
+    <ul><li>🪽 ציפור מספרה</li><li>🏃 טמפל מספרה</li><li>🏎️ גבאי רייסינג</li><li>✌️ אבן נייר ומספריים</li></ul>
   </div>
   <footer>העיקר הבריאות והתסרוקת ♥<br><small class="priv">סופרים רק כמה משחקים, בלי שמות ובלי טלפונים</small></footer>
 </section>
@@ -134,6 +142,7 @@ h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:cente
   #play footer{font-size:12px;line-height:1.25}
   .duo [aria-checked=true] img{width:68px;height:68px}.duo img{width:46px;height:46px}
   .sign{font-size:30px}.games{gap:11px}
+  #pick{gap:10px}#pickTitle{margin-top:8px!important}.ring{width:min(100%,calc(44svh * .9))}.lineup p{display:none}
 }
 </style>
 <section class="step" id="play" hidden aria-label="המשחקים">
@@ -198,8 +207,8 @@ function drawPick(t, dt) {
     // idle: each barber waves in turn, so the eye goes back and forth between the two
     const turn = Math.floor(t / 1.6) % 2 === (who === 'avi' ? 0 : 1);
     const pose = won ? (since < 1 ? 'select' : 'record') : turn ? 'select' : 'host';
-    c.fillStyle = '#10294433'; c.beginPath(); c.ellipse(w / 2, h - 40, 110, 20, 0, 0, 7); c.fill();
-    cast.draw(c, who, pose, w / 2, h - 150 - hop, 2.1, t);
+    c.fillStyle = '#10294433'; c.beginPath(); c.ellipse(w / 2, h - 150, 90, 16, 0, 0, 7); c.fill();
+    cast.draw(c, who, pose, w / 2, h - 250 - hop * .8, 1.6, t);
   }
   // hair clippings, the one big moment
   fxc.clearRect(0, 0, fx.width, fx.height);

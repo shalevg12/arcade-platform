@@ -37,6 +37,8 @@ const MOVES={rock:{name:'אבן',emoji:'✊'},paper:{name:'נייר',emoji:'✋'
 const beats={rock:'scissors',paper:'rock',scissors:'paper'};
 const $=id=>document.getElementById(id);
 let db=load();let page='home',selected=db.selected==='avi'?'avi':'koko',match=null,revealing=false,authTab='register',toastTimeout;
+// Played as a barber from the portal? Then the rival is the other barber, no need to ask.
+const PICKED=window.ArcadeHero?.picked||null;if(PICKED)selected=PICKED==='avi'?'koko':'avi';
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&typeof v==='object'&&Array.isArray(v.accounts))return v;}catch{}return {accounts:[],active:null,selected:'koko',guests:0};}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch{}}
 function me(){return db.accounts.find(x=>x.phone===db.active)||null;}
@@ -97,14 +99,14 @@ function homeHtml(){
   <section class="lobby">
     <div class="title"><span class="ribbon">אבן · נייר · מספריים</span>
       <h1>מי <em>מספר</em> את מי?</h1>
-      <p>בחרו יריב. הראשון לשלושה ניצחונות מנצח!</p>
+      <p>${PICKED?'אתם '+PEOPLE[PICKED].name+' מול '+PEOPLE[selected].name+'. הראשון לשלושה ניצחונות מנצח!':'בחרו יריב. הראשון לשלושה ניצחונות מנצח!'}</p>
     </div>
     <div class="duo" role="group" aria-label="בחירת יריב">
       ${Object.entries(PEOPLE).map(([id,v])=>`
         <button type="button" class="fighter" data-select="${id}" aria-pressed="${selected===id}">
           <span class="tick" aria-hidden="true">✓</span>
           <canvas width="440" height="560" data-portrait="${id}" aria-hidden="true"></canvas>
-          <strong>${v.name}</strong><small>${v.role}</small><span class="tag">${v.flavor}</span>
+          <strong>${v.name}</strong><small>${v.role}</small><span class="tag">${PICKED?'היריב שלך':v.flavor}</span>
         </button>`).join('')}
     </div>
     <div>

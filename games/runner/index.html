@@ -119,6 +119,8 @@ function show(screen){
 function syncSelection(){for(const n of ['avi','koko'])by('choose'+(n==='avi'?'Avi':'Koko')).setAttribute('aria-pressed',String(chosen===n))}
 function select(name){chosen=name;window.ArcadeHero?.set(name);scene?.menu('menu',chosen,false);store();syncSelection();beep(420,.06,'sine',.05)}
 by('chooseAvi').onclick=()=>select('avi');by('chooseKoko').onclick=()=>select('koko');
+if(window.ArcadeHero?.picked)document.querySelector('.title p').textContent='יוצאים לריצה עם '+(chosen==='avi'?'אבי':'קוקו')+'!';
+if(window.ArcadeHero?.picked){by('changeBtn').textContent='🏠 לכל המשחקים';by('changeBtn').onclick=()=>{location.href='../'}}
 function soundInit(){try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch{}}
 function beep(hz=450,dur=.09,type='sine',gain=.08){if(!soundOn)return;try{soundInit();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(hz,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(90,hz*.55),audioCtx.currentTime+dur);g.gain.setValueAtTime(gain,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur)}catch{}}
 function showPop(s){by('popText').textContent=s;by('popText').classList.add('visible');clearTimeout(popTimer);popTimer=setTimeout(()=>by('popText').classList.remove('visible'),720)}

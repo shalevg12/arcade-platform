@@ -2,3 +2,20 @@
 
 /* The "remove ads" joke now lives only inside the commercial, once per device. */
 #removeAdsHome, #removeAdsBtn, [data-action="removeAds"] { display: none !important; }
+
+/* Picked a barber already (html[data-hero], set by core/hero.js)? Then every game shows only that barber,
+   big and centred, instead of asking again. Switching lives in the portal. */
+html[data-hero] .hero-split,
+html[data-hero] .duo:has(.fighter) { grid-template-columns: min(64%, 250px); justify-content: center; }
+html[data-hero] .hero-split > [aria-pressed="false"],
+html[data-hero] .duo > .fighter[aria-pressed="false"],
+html[data-hero] .choices > .driver[aria-pressed="false"] { display: none; }
+html[data-hero] .hero-split > *,
+html[data-hero] .duo > .fighter,
+html[data-hero] .choices > .driver { pointer-events: none; }
+html[data-hero] .hero .check,
+html[data-hero] .duo .tick,
+html[data-hero] .duo::before { display: none; }
+html[data-hero] .choices > .driver[aria-pressed="true"]::after { display: none; }
+html[data-hero] .choices { flex: 0 1 auto; }
+html[data-hero] .choices > .driver { flex: 0 0 auto; height: clamp(150px, 30vh, 240px); }

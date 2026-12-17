@@ -149,6 +149,7 @@ function updateChoice(){
   react();
 }
 document.querySelectorAll('[data-hero]').forEach(b=>b.addEventListener('click',()=>{choice=b.dataset.hero;data.choice=choice;save();window.ArcadeHero?.set(choice);updateChoice();blip(600,.06);}));updateChoice();
+if(window.ArcadeHero?.picked)document.querySelector('#home header p').textContent='נותנים נגיעה במסך ועפים!';
 function blip(freq=400,seconds=.08,type='sine'){if(!data.sound)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;audioCtx=audioCtx||new A();if(audioCtx.state==='suspended')audioCtx.resume();const o=audioCtx.createOscillator(),v=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);v.gain.setValueAtTime(.052,audioCtx.currentTime);v.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+seconds);o.connect(v);v.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+seconds)}catch{}}
 function audioLabel(){$('audioBtn').setAttribute('aria-pressed',String(data.sound));$('audioBtn').textContent=data.sound?'🔊':'🔇';}$('audioBtn').addEventListener('click',()=>{data.sound=!data.sound;save();audioLabel();blip(540)});audioLabel();
 let modalOpener;
