@@ -1,8 +1,10 @@
 /* ArcadeBoard: the weekly leaderboard, shared by every game on the site.
  * Games call:
- *   ArcadeBoard.over({ game, score, hero, into })  after a round ends (into = element to put the small button in)
+ *   ArcadeBoard.over({ game, score, hero, into })  after a round ends: adds a "publish" button inside `into`.
+ *                                                   Nothing opens by itself; the player decides.
  *   ArcadeBoard.hide()                             when a new round starts
- *   ArcadeBoard.open(game)                         to browse the table (the portal does this)
+ *   ArcadeBoard.open(game)                         to browse the tables
+ * Any element with data-board="<game>" becomes a button that opens that game's table.
  * Only a nickname is sent, never a name or phone. The address comes from core/analytics.js (data-endpoint). */
 (function (root) {
   'use strict';
@@ -16,7 +18,8 @@
   const GAMES = {
     flappy: { name: 'ציפור מספרה', unit: '' },
     runner: { name: 'טמפל מספרה', unit: '' },
-    racing: { name: 'גבאי רייסינג', unit: ' מ׳' }
+    racing: { name: 'גבאי רייסינג', unit: ' מ׳' },
+    battle: { name: 'אבן נייר ומספריים', unit: ' ניצחונות', short: 'אבן נייר' }
   };
   const NICK = 'arcade:nick', BIDKEY = 'arcade:bid';
   const store = {
@@ -31,11 +34,43 @@
     }
     return id;
   }
-  let declined = false, pill = null, sheet = null, pending = null;
+  let pill = null, sheet = null, pending = null;
+  // The week starts Sunday 00:00 Israel time (same rule as the server).
+  function weekOf(date = new Date()) {
+    try {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' })
+        .formatToParts(date).map(x => [x.type, x.value]));
+      const back = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday);
+      return new Date(Date.UTC(+parts.year, +parts.month - 1, +parts.day - back)).toISOString().slice(0, 10);
+    } catch (e) { return ''; }
+  }
+  // What this phone already published this week, so "publish" only shows when it would change something.
+  function published(game, value) {
+    let m = {}; try { m = JSON.parse(store.get('arcade:published') || '{}'); } catch (e) { /* fresh */ }
+    const wk = weekOf();
+    if (m.week !== wk) m = { week: wk };
+    if (value === undefined) return m[game] || 0;
+    m[game] = Math.max(m[game] || 0, value); store.set('arcade:published', JSON.stringify(m));
+  }
+  // Battle: wins this week on this phone are the score.
+  function weeklyWins(add) {
+    let m = {}; try { m = JSON.parse(store.get('arcade:battleWins') || '{}'); } catch (e) { /* fresh */ }
+    const wk = weekOf();
+    if (m.week !== wk) m = { week: wk, wins: 0 };
+    if (add) { m.wins += add; store.set('arcade:battleWins', JSON.stringify(m)); }
+    return m.wins;
+  }
 
   const css = `
 .ab-pill{display:inline-flex;align-items:center;gap:6px;margin:10px auto 0;padding:9px 16px;border:3px solid #102944;border-radius:22px;background:#ffd23f;color:#102944;
   font:inherit;font-weight:700;font-size:16px;box-shadow:0 4px #102944;cursor:pointer}
+.ab-pill.ab-hot{background:#ff5a4e;color:#fff}
+.ab-pill.ab-done{background:#fff}
+.ab-trophy{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border:3px solid #102944;border-radius:20px;background:#ffd23f;color:#102944;
+  font:inherit;font-weight:700;font-size:15px;line-height:1;box-shadow:0 3px #102944;cursor:pointer;white-space:nowrap}
+.ab-trophy[hidden]{display:none}
+.ab-trophy.ab-icon{justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;font-size:21px}
+.ab-gap{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#102944;color:#fff;font-size:15px}
 .ab-pill.ab-fixed{position:fixed;z-index:9000;top:calc(10px + env(safe-area-inset-top));left:50%;translate:-50% 0;margin:0}
 .ab-wrap{position:fixed;inset:0;z-index:9500;display:flex;align-items:flex-end;justify-content:center;background:#10294488;direction:rtl}
 .ab-sheet{width:min(100%,460px);max-height:88svh;overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom));border:4px solid #102944;border-bottom:0;
@@ -81,14 +116,6 @@
   const submit = (game, score, hero) => call('/s', { brand: BRAND, game, bid: boardId(), nick: store.get(NICK), hero, score });
   const fetchTop = game => call('/top?brand=' + encodeURIComponent(BRAND) + '&game=' + game + '&bid=' + boardId());
 
-  // Commercials sit on top after some rounds; wait for them so the two never fight.
-  function afterAds(fn) {
-    const busy = () => doc.querySelector('.bc-ad-cover,.bc-ad-gift');
-    if (!busy()) return fn();
-    const mo = new MutationObserver(() => { if (!busy()) { mo.disconnect(); fn(); } });
-    mo.observe(doc.body, { childList: true, subtree: true });
-  }
-
   function showPill(text, into, onClick) {
     hidePill(); addStyle();
     pill = doc.createElement('button'); pill.type = 'button'; pill.className = 'ab-pill'; pill.textContent = text;
@@ -116,7 +143,8 @@
     const medal = ['🥇', '🥈', '🥉'];
     let html = '<ol class="ab-list">' + data.top.map((r, i) => `<li class="${r.me ? 'ab-me' : ''}"><span class="ab-n">${medal[i] || i + 1}</span>
       <img src="${FACES}${r.hero === 'koko' ? 'koko' : 'avi'}.webp" alt="${r.hero === 'koko' ? 'קוקו' : 'אבי'}"><span>${esc(r.nick)}${r.me ? ' (את/ה)' : ''}</span><span class="ab-s">${fmt(game, r.score)}</span></li>`).join('') + '</ol>';
-    if (rank && rank > data.top.length) html += `<p class="ab-sub">את/ה במקום <b>${rank}</b> השבוע. עוד קצת וזה בטבלה!</p>`;
+    if (rank && rank > data.top.length && data.best) html += `<ol class="ab-list" start="${rank}"><li class="ab-me"><span class="ab-n">${rank}</span>
+      <img src="${FACES}${data.hero === 'koko' ? 'koko' : 'avi'}.webp" alt=""><span>${esc(store.get(NICK) || '')} (את/ה)</span><span class="ab-s">${fmt(game, data.best)}</span></li></ol>`;
     return html;
   }
 
@@ -135,9 +163,9 @@
         <p class="ab-note">רק כינוי, בלי שם מלא ובלי טלפון. הטבלה מתאפסת כל יום ראשון.</p>
         ${error ? `<p class="ab-err" role="alert">${error}</p>` : ''}
         <button class="ab-go" type="submit">לפרסם בטבלה</button>
-        <button class="ab-link" type="button" data-ab="skip">לא עכשיו</button>
+        <button class="ab-link" type="button" data-ab="close">ביטול</button>
       </form>`;
-    wire(panel, { skip() { declined = true; close(); showPill('🏆 לפרסם בטבלה השבועית', pending?.into, () => form(game, score, hero)); } });
+    wire(panel, {});
     const f = panel.querySelector('form'), input = panel.querySelector('input');
     f.addEventListener('submit', async e => {
       e.preventDefault();
@@ -149,23 +177,26 @@
     setTimeout(() => input.focus({ preventScroll: true }), 50);
   }
 
-  async function publish(game, score, hero, show) {
+  async function publish(game, score, hero) {
     try {
       const r = await submit(game, score, hero);
-      if (show || r.improved) result(game, r);
-      else showPill(`🏆 מקום ${r.rank} בטבלה השבועית`, pending?.into, () => result(game, r));
+      published(game, r.best);
+      r.hero = hero;
+      result(game, r);
+      if (pill) { pill.textContent = `🏆 מקום ${r.rank} השבוע · לטבלה`; pill.classList.remove('ab-hot'); pill.classList.add('ab-done'); pill.onclick = () => open(game); }
     } catch (e) {
       if (e.status === 400) { store.set(NICK, ''); return form(game, score, hero, 'הכינוי הזה לא יעלה לטבלה. נסו אותיות ומספרים, בלי מילים גסות.'); }
-      if (show) { const panel = openSheet(); panel.innerHTML = head('🏆 הטבלה השבועית') + '<p class="ab-sub">אין חיבור לטבלה כרגע. השיא שלך נשמר בטלפון, ננסה בסיבוב הבא.</p>'; wire(panel, {}); }
+      const panel = openSheet(); panel.innerHTML = head('🏆 הטבלה השבועית') + '<p class="ab-sub">אין חיבור לטבלה כרגע. השיא שלך נשמר בטלפון, אפשר לנסות שוב עוד רגע.</p>'; wire(panel, {});
     }
   }
 
   function result(game, r) {
     const panel = openSheet();
-    const title = r.rank === 1 ? '👑 את/ה אלוף השבוע!' : r.improved ? '🏆 שיא שבועי חדש!' : '🏆 הטבלה השבועית';
+    const title = r.rank === 1 ? '👑 אלופ/ת השבוע!' : r.improved ? '🏆 פורסם בטבלה!' : '🏆 הטבלה השבועית';
+    const gap = r.above ? `<p class="ab-gap">עוד ${fmt(game, r.above.score - r.best + 1)} כדי לעקוף את ${esc(r.above.nick)} ולעלות למקום ${r.rank - 1}</p>` : '';
     panel.innerHTML = head(title) + `<p class="ab-sub">${esc(GAMES[game].name)} · השיא שלך השבוע: <b>${fmt(game, r.best)}</b>, מקום <b>${r.rank}</b> מתוך ${r.players}</p>`
-      + rows(game, r, r.rank) + `<div class="ab-foot"><span>מתאפסת כל יום ראשון</span><button class="ab-link" type="button" data-ab="rename">להחליף כינוי (${esc(store.get(NICK) || '')})</button></div>`;
-    wire(panel, { rename() { store.set(NICK, ''); form(game, r.best, pending?.hero || 'avi'); } });
+      + gap + rows(game, r, r.rank) + `<div class="ab-foot"><span>מתאפסת כל יום ראשון</span><button class="ab-link" type="button" data-ab="rename">להחליף כינוי (${esc(store.get(NICK) || '')})</button></div>`;
+    wire(panel, { rename() { store.set(NICK, ''); form(game, r.best, r.hero || 'avi'); } });
   }
 
   // Browse every game's table (from the portal).
@@ -174,14 +205,14 @@
     pending = null;
     game = GAMES[game] ? game : 'flappy';
     const panel = openSheet();
-    const tabs = Object.entries(GAMES).map(([k, v]) => `<button type="button" role="tab" data-ab="tab" data-game="${k}" aria-selected="${k === game}">${v.name}</button>`).join('');
+    const tabs = Object.entries(GAMES).map(([k, v]) => `<button type="button" role="tab" data-ab="tab" data-game="${k}" aria-selected="${k === game}">${v.short || v.name}</button>`).join('');
     panel.innerHTML = head('🏆 הטבלה השבועית') + `<div class="ab-tabs" role="tablist">${tabs}</div><div class="ab-body"><p class="ab-sub">טוען…</p></div>
-      <div class="ab-foot"><span>מתאפסת כל יום ראשון</span>${store.get(NICK) ? `<span>הכינוי שלך: ${esc(store.get(NICK))}</span>` : '<span>מסיימים משחק ומוסיפים כינוי</span>'}</div>`;
+      <div class="ab-foot"><span>מתאפסת כל יום ראשון</span>${store.get(NICK) ? `<span>הכינוי שלך: ${esc(store.get(NICK))}</span>` : '<span>מסיימים משחק ולוחצים "לפרסם"</span>'}</div>`;
     const body = panel.querySelector('.ab-body');
     async function load(g) {
       panel.querySelectorAll('[data-game]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.game === g)));
       body.innerHTML = '<p class="ab-sub">טוען…</p>';
-      try { const d = await fetchTop(g); if (sheet) body.innerHTML = rows(g, d); }
+      try { const d = await fetchTop(g); if (sheet) body.innerHTML = rows(g, d) + (g === 'battle' ? '<p class="ab-note">כאן סופרים ניצחונות השבוע.</p>' : ''); }
       catch (e) { body.innerHTML = '<p class="ab-sub">אין חיבור לטבלה כרגע. נסו שוב עוד רגע.</p>'; }
     }
     wire(panel, { tab: b => load(b.dataset.game) });
@@ -189,16 +220,38 @@
   }
 
   function over(o) {
-    if (!API || !o || !GAMES[o.game] || !(o.score >= 1)) return;
+    if (!API || !o || !GAMES[o.game]) return;
+    const game = o.game, hero = o.hero === 'koko' ? 'koko' : 'avi';
+    const score = game === 'battle' ? weeklyWins(o.won ? 1 : 0) : Math.round(o.score);
     pending = { ...o };
-    afterAds(() => {
-      if (pending?.game !== o.game) return;
-      if (store.get(NICK)) publish(o.game, Math.round(o.score), o.hero, false);
-      else if (!declined) form(o.game, Math.round(o.score), o.hero);
-      else showPill('🏆 לפרסם בטבלה השבועית', o.into, () => form(o.game, Math.round(o.score), o.hero));
-    });
+    if (!(score >= 1)) return;
+    const mine = published(game);
+    if (score <= mine) {   // nothing new to publish this week: just a way to look at the table
+      showPill('🏆 לטבלה השבועית', o.into, () => open(game)); pill.classList.add('ab-done'); return;
+    }
+    const label = game === 'battle' ? `🏆 לפרסם ${score} ניצחונות השבוע` : `🏆 לפרסם בטבלה (${fmt(game, score)})`;
+    showPill(label, o.into, () => (store.get(NICK) ? publish(game, score, hero) : form(game, score, hero)));
+    // Like the arcades: if the score makes the top 10, say so.
+    fetchTop(game).then(d => {
+      if (pending?.game !== game || !pill) return;
+      const t = d.top || [];
+      if (t.length < 10 || score > t[t.length - 1].score) { pill.textContent = game === 'battle' ? `🏆 טופ 10 עם ${score} ניצחונות! לפרסם` : '🏆 נכנסת לטופ 10! לפרסם'; pill.classList.add('ab-hot'); }
+    }).catch(() => { /* offline: keep the plain label */ });
   }
   function hide() { pending = null; hidePill(); close(); }
 
-  root.ArcadeBoard = Object.freeze({ over, hide, open, enabled: !!API, games: GAMES });
+  // Trophy buttons anywhere on the page: <button data-board="flappy">
+  function bindButtons() {
+    doc.querySelectorAll('[data-board]').forEach(b => {
+      if (b.dataset.boardBound) return; b.dataset.boardBound = '1';
+      if (!API) { b.hidden = true; return; }
+      doc.documentElement.setAttribute('data-board-on', '');
+      b.hidden = false;
+      b.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); open(b.dataset.board); }, true);
+    });
+    addStyle();
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', bindButtons); else bindButtons();
+
+  root.ArcadeBoard = Object.freeze({ over, hide, open, bind: bindButtons, enabled: !!API, games: GAMES });
 })(window);

@@ -24,3 +24,6 @@ html[data-hero] .choices > .driver { flex: 0 0 auto; height: clamp(150px, 30vh, 
 html[data-hero] #overlay [data-action="home"],
 html[data-hero] #changeBtn,
 html[data-hero] #switch { display: none; }
+
+/* Weekly table on (html[data-board-on], set by core/board.js): nicknames replace battle's old on-phone sign-up. */
+html[data-board-on] #profileBtn { display: none; }

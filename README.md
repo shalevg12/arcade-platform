@@ -62,11 +62,13 @@ Game copy and characters are still barbershop-specific inside the game code (Avi
 
 ## Weekly leaderboard
 
-`core/board.js` (injected by the build) asks for a nickname once after a round, publishes the score to the collector
-(`POST /s`) and shows the week's top 10. The week starts Sunday 00:00 Israel time. Battle has no table (no score).
-Only a nickname, the barber and the score are stored, with an anonymous random id per phone.
+`core/board.js` (injected by the build). After a round the result screen gets a "publish" button; nothing opens by
+itself. If the score would make the top 10 the button says so. The first publish asks for a nickname, later ones are one
+tap. Every game has a trophy button (`data-board="<game>"`) and the portal has one at the top. Battle ranks the week's
+wins on that phone. The week starts Sunday 00:00 Israel time. Only a nickname, the barber and the score are stored,
+with an anonymous random id per phone. The result view shows how much is missing to overtake the player just above.
 
 To remove a rude nickname: open `<worker>/top?brand=gabay&game=flappy`, note the `id`, then open
 `<worker>/hide?token=<STATS_REPORT_TOKEN>&id=<id>`.
 
-After changing the worker or `schema.sql`, run the **Set up analytics** workflow again (safe to repeat).
+Changes to `infra/analytics-worker/` on main deploy themselves (the **Set up analytics** workflow runs on push; it can also be run by hand).

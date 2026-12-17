@@ -52,7 +52,8 @@ SELECT brand, game, ROUND(AVG(m) / 1000.0) AS avg_session_seconds, COUNT(*) AS s
 
 // ---------- weekly leaderboard ----------
 // Highest plausible score per game, so a forged request can't put a silly number on top.
-export const BOARDS = { flappy: 999, runner: 200000, racing: 50000 };
+// battle counts the week's wins on that phone.
+export const BOARDS = { flappy: 999, runner: 200000, racing: 50000, battle: 500 };
 const BID = /^[a-f0-9]{16,64}$/;
 const HEROES = new Set(['avi', 'koko']);
 // Words that never go on a screen in a barbershop. Short list on purpose; the owner can hide anything else.
@@ -103,6 +104,11 @@ export const RANK_SQL = `
 SELECT COUNT(*) + 1 AS rank, (SELECT COUNT(*) FROM scores WHERE week = ?1 AND brand = ?2 AND game = ?3 AND hidden = 0) AS players
 FROM scores WHERE week = ?1 AND brand = ?2 AND game = ?3 AND hidden = 0 AND score > ?4`;
 
+// The player just above you: the next person to overtake.
+export const ABOVE_SQL = `
+SELECT nick, score FROM scores WHERE week = ?1 AND brand = ?2 AND game = ?3 AND hidden = 0 AND score > ?4
+ORDER BY score ASC, ts DESC LIMIT 1`;
+
 async function board(env, brand, game, bid) {
   const week = weekOf();
   const top = await env.DB.prepare(TOP_SQL).bind(week, brand, game, bid || '').all();
@@ -135,8 +141,12 @@ export default {
       const week = weekOf();
       const row = await env.DB.prepare(UPSERT_SQL).bind(week, s.brand, s.game, s.bid, s.nick, s.hero, s.score, Math.floor(Date.now() / 1000)).first();
       const best = row?.score ?? s.score;
-      const rank = await env.DB.prepare(RANK_SQL).bind(week, s.brand, s.game, best).first();
-      return Response.json({ best, improved: best === s.score, rank: rank?.rank ?? null, players: rank?.players ?? null, ...(await board(env, s.brand, s.game, s.bid)) }, { headers });
+      const [rank, above] = await Promise.all([
+        env.DB.prepare(RANK_SQL).bind(week, s.brand, s.game, best).first(),
+        env.DB.prepare(ABOVE_SQL).bind(week, s.brand, s.game, best).first()
+      ]);
+      return Response.json({ best, improved: best === s.score, rank: rank?.rank ?? null, players: rank?.players ?? null,
+        above: above ? { nick: above.nick, score: above.score } : null, ...(await board(env, s.brand, s.game, s.bid)) }, { headers });
     }
 
     if (request.method === 'GET' && url.pathname === '/top') {

@@ -17,7 +17,7 @@
 <div class="shell">
   <header class="topbar">
     <a class="brand" href="#home" id="brand-link" aria-label="אבי וקוקו - עמוד הבית"><span class="brand-icon" aria-hidden="true">✂</span><span class="brand-txt"><b>אבי <span style="color:var(--gold)">×</span> קוקו</b><small>BARBER BATTLE</small></span></a>
-    <div class="head-actions"><button type="button" class="profile-btn" id="profileBtn">👤 אורח / התחברות</button><button type="button" class="icon-btn" id="leadersBtn" aria-label="טבלת מובילים">🏆</button></div>
+    <div class="head-actions"><button type="button" class="profile-btn" id="profileBtn">👤 אורח / התחברות</button><button type="button" class="icon-btn" id="leadersBtn" data-board="battle" aria-label="הטבלה השבועית">🏆</button></div>
   </header>
   <main id="app" aria-live="polite"></main>
   <footer class="tiny-footer"><a href="#rules" id="rulesLink">איך משחקים?</a></footer>
@@ -196,6 +196,7 @@ function play(move){
       view('end');
       $('rematch').focus({preventScroll:true});
       window.ArcadeStats?.track('game_over');
+      window.ArcadeBoard?.over({game:'battle',won:match.winner==='you',hero:PICKED||(match.opponent==='avi'?'koko':'avi'),into:document.querySelector('.result-screen')});
       if(match.winner==='them')getAds()?.recordGameOver();
     },1550);
   },1400);
