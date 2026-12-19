@@ -9,10 +9,11 @@ Static HTML/JS only: no server, no build dependencies, free to host on GitHub Pa
 | --- | --- |
 | `games/portal` | The page the printed QR opens; lists the games |
 | `games/battle`, `flappy`, `runner`, `racing` | The four games (imported unchanged apart from two analytics calls each) |
+| `games/backgammon`, `games/chess` | Shesh-besh and the mate puzzles, written for this platform (no commercials) |
 | `core/hero.js` | The character the player picked, shared by flappy, runner and racing (battle picks an opponent, so it stays separate) |
 | `core/faces/` | Avi and Koko face photos, loaded once and cached for every game |
 | `core/arcade.css` | Shared overrides for all pages |
-| `core/analytics.js` | Privacy-light usage events (visit, game_start, game_over, ad_view, ad_skip, remove_ads_click, session_end) |
+| `core/analytics.js` | Privacy-light usage events (visit, game_start, game_over, level_done, ad_view, ad_skip, remove_ads_click, session_end) |
 | `core/ads/` | Shared in-game commercials; `python3 core/ads/build.py` regenerates `ads.js` from `src/` |
 | `brands/<id>/brand.json` | One file per business: base URL, analytics endpoint, theme colours, text replacements, asset overlay |
 | `infra/analytics-worker/` | Cloudflare Worker + D1 collector and report endpoint |
@@ -87,6 +88,25 @@ card, weekly table) turn with it. Dice land on the board: yours on the right hal
 undo and done beside your dice. A tap moves a checker by the higher die it can use, else the lower, else nothing;
 dragging lights up every legal target (including both dice on one checker). Weekly table: 1 point a win, 2 for mars.
 
+
+## Chess: mate puzzles (games/chess)
+
+A 4x4 board with a few pieces: find the mate in 1, 2 or 3. You play white; the other barber defends and bets you can't
+find it. 50 puzzles in `assets/puzzles.json`, ordered by difficulty (15 mate-in-1, 25 mate-in-2, 10 mate-in-3).
+
+- `assets/engine.js`: the rules (no DOM). Pawns step one square, capture diagonally and must promote on the last rank;
+  no castling, no en passant, no double step. Also the exhaustive mate search used by the generator and the game.
+- `scripts/chess-puzzles.mjs`: seeded generator (`node scripts/chess-puzzles.mjs --seed 4417`). It keeps a position only
+  if it is legal, has no shorter mate, and exactly one first move wins. `tests/chess.test.mjs` re-checks every puzzle
+  and that the generator reproduces the file.
+- `assets/pieces.js`: our own 3D-looking SVG pieces in the classic Staunton pattern (public domain).
+- `assets/game.js`: level map with a "continue where you stopped" card, the puzzle screen (tools at the bottom, in
+  thumb reach) and the solved sheet. A move that no longer mates still gets the barber's answer; only undo takes it
+  back. Hints come in two steps (the piece, then the square). Stars: 3, minus 1 for a hint, minus 1 for a wrong move.
+- Progress is saved in `localStorage` (`arcade:chess`) after every move, so a customer called to the chair finds the
+  puzzle as it was. `#l17` in the address opens level 17 (if unlocked); the back gesture returns to the map.
+- Analytics: `game_start` when a level starts, `level_done` (spot = `l<id>`) when it is solved. The report prints how
+  many different players solved each level, which shows how far people get.
 
 ## Screens in Figma (scripts/figma-snap.mjs)
 
