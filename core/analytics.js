@@ -19,7 +19,7 @@
     brand: data.brand || 'unknown',
     game: data.game || 'unknown'
   };
-  const ALLOWED = new Set(['visit', 'game_start', 'game_over', 'ad_view', 'ad_skip', 'ad_end', 'remove_ads_click', 'session_end']);
+  const ALLOWED = new Set(['visit', 'game_start', 'game_over', 'ad_view', 'ad_skip', 'ad_end', 'remove_ads_click', 'session_end', 'level_done']);
   const MAX_BATCH = 10;
 
   const nav = root.navigator || {};
