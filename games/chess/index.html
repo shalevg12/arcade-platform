@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102944">
+  <meta name="description" content="חידות שחמט קטנות על לוח 4 על 4: מט במהלך אחד, בשניים ובשלושה. אבי וקוקו מתערבים שלא תמצאו.">
+  <meta property="og:title" content="שחמט: מט ב-2">
+  <meta property="og:description" content="לוח קטן, חידה אחת, הספר מתערב שלא תמצאו את המט.">
+  <title>שחמט | משחקי המספרה</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&family=Secular+One&display=swap">
+  <link rel="stylesheet" href="assets/chess.css">
+</head>
+<body>
+
+<!-- level map -->
+<main class="view" id="map" aria-labelledby="mapTitle">
+  <header class="top">
+    <a class="back" href="../">→ לכל המשחקים</a>
+    <h1 id="mapTitle">שחמט</h1>
+    <span class="pill" id="starTotal" aria-label="כוכבים">★ 0</span>
+  </header>
+
+  <section class="host">
+    <img class="sticker" data-face alt="">
+    <p class="bubble big" id="mapBubble"></p>
+  </section>
+
+  <button class="resume" id="resume" type="button" hidden>
+    <span><small>להמשיך מאיפה שעצרת</small><b id="resumeTitle"></b></span>
+    <i aria-hidden="true">▶</i>
+  </button>
+
+  <div id="levels"></div>
+  <p class="foot">כל החידות נבנו במחשב ונבדקו: לכל אחת יש מהלך פותח אחד בלבד שמנצח.</p>
+</main>
+
+<!-- one puzzle -->
+<main class="view" id="play" aria-labelledby="playTitle" hidden>
+  <header class="top">
+    <button class="back" id="toMap" type="button">→ למפה</button>
+    <h1 id="playTitle"></h1>
+    <span class="pill sun" id="playGoal"></span>
+  </header>
+
+  <section class="host">
+    <img class="sticker" data-face alt="">
+    <p class="bubble big" id="bubble" role="status" aria-live="polite"></p>
+  </section>
+
+  <p class="turn" id="turn"></p>
+  <div class="boardwrap">
+    <div class="board" id="board" role="grid" aria-label="לוח השחמט"></div>
+    <div class="promo" id="promo" hidden role="dialog" aria-label="לאיזה כלי להכתיר"></div>
+  </div>
+
+  <nav class="ctl" aria-label="כלים">
+    <button class="tool" id="hintBtn" type="button"><span class="ic" aria-hidden="true">💡</span>רמז</button>
+    <button class="tool" id="undoBtn" type="button"><span class="ic" aria-hidden="true">↶</span>ביטול</button>
+    <button class="tool" id="resetBtn" type="button"><span class="ic" aria-hidden="true">⟲</span>מההתחלה</button>
+  </nav>
+</main>
+
+<!-- solved: a sheet from the bottom -->
+<div class="shade" id="shade" hidden>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <span class="stamp" aria-hidden="true">מט!</span>
+    <h2 id="winTitle"></h2>
+    <p class="stars" id="winStars" aria-label=""></p>
+    <p id="winLine"></p>
+    <div class="row">
+      <button class="cta" id="nextBtn" type="button">לשלב הבא ▶</button>
+      <button class="plain" id="mapBtn" type="button">למפה</button>
+    </div>
+  </section>
+</div>
+
+<script src="assets/engine.js"></script>
+<script src="assets/pieces.js"></script>
+<script src="assets/game.js"></script>
+</body>
+</html>

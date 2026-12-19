@@ -22,6 +22,7 @@ test('clean accepts a valid event and rejects bad ones', () => {
   assert.deepEqual(clean(good), { ...good, ms: null, spot: null });
   for (const bad of [{ ...good, type: 'drop table' }, { ...good, brand: 'a b' }, { ...good, did: 'xyz' }, null, 'x']) assert.equal(clean(bad), null);
   assert.equal(clean({ ...good, ms: 10 ** 12 }).ms, 86400000);
+  assert.equal(clean({ ...good, type: 'level_done', spot: 'l17' }).spot, 'l17', 'a chess level counts');
 });
 
 test('POST /e stores valid events only and caps the batch', async () => {

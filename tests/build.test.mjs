@@ -18,6 +18,9 @@ test('every game page loads analytics first and ads from the same site', () => {
     assert.doesNotMatch(html, /cdn\.jsdelivr\.net/, `${key} still uses the CDN`);
   }
   for (const key of ['battle', 'flappy', 'runner', 'racing']) assert.match(read(GAMES[key].path + 'index.html'), /core\/ads\.js/, key);
+  // the puzzle games never show commercials
+  for (const key of ['backgammon', 'chess']) assert.doesNotMatch(read(GAMES[key].path + 'index.html'), /ads\.js/, key);
+  for (const f of ['engine.js', 'pieces.js', 'game.js', 'chess.css', 'puzzles.json']) assert.ok(existsSync(join(site, 'chess', 'assets', f)), f);
 });
 
 test('analytics script is the first script in <head>', () => {
@@ -30,7 +33,7 @@ test('analytics script is the first script in <head>', () => {
 
 test('portal links every game by relative path and no old repo URL survives', () => {
   const portal = read('index.html');
-  for (const g of ['backgammon', 'flappy', 'runner', 'racing']) {
+  for (const g of ['chess', 'backgammon', 'flappy', 'runner', 'racing']) {
     assert.match(portal, new RegExp(`href="${g}/"`), g);
     assert.ok(existsSync(join(site, g, 'index.html')), g);
   }

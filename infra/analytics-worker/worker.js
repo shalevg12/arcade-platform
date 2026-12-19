@@ -6,7 +6,7 @@
 // GET  /hide?token=...&id=N     -> owner hides a rude nickname (id comes from /top)
 // Never stores IP addresses or any personal data.
 
-const TYPES = new Set(['visit', 'game_start', 'game_over', 'ad_view', 'ad_skip', 'ad_end', 'remove_ads_click', 'session_end']);
+const TYPES = new Set(['visit', 'game_start', 'game_over', 'ad_view', 'ad_skip', 'ad_end', 'remove_ads_click', 'session_end', 'level_done']);
 const SLUG = /^[a-z0-9_-]{1,40}$/i;
 const ID = /^[a-f0-9]{8,64}$/;
 const MAX_EVENTS = 10;
@@ -49,6 +49,11 @@ export const SESSION_SQL = `
 SELECT brand, game, ROUND(AVG(m) / 1000.0) AS avg_session_seconds, COUNT(*) AS sessions_with_time FROM (
   SELECT brand, game, sid, MAX(ms) AS m FROM events WHERE type = 'session_end' AND ts >= ?1 GROUP BY brand, game, sid
 ) GROUP BY brand, game`;
+
+// How far players get in level-based games (chess): distinct players who solved each level, spot = level id (l1, l2, ...).
+export const LEVEL_SQL = `
+SELECT brand, game, spot, COUNT(DISTINCT did) AS players, COUNT(*) AS solves
+FROM events WHERE type = 'level_done' AND spot IS NOT NULL AND ts >= ?1 GROUP BY brand, game, spot`;
 
 // ---------- weekly leaderboard ----------
 // Highest plausible score per game, so a forged request can't put a silly number on top.
@@ -168,11 +173,12 @@ export default {
       if (!env.REPORT_TOKEN || !same(url.searchParams.get('token') || '', env.REPORT_TOKEN)) return new Response('forbidden', { status: 403 });
       const days = Math.max(1, Math.min(Number(url.searchParams.get('days')) || 14, 90));
       const since = Math.floor(Date.now() / 1000) - days * 86400;
-      const [daily, sessions] = await Promise.all([
+      const [daily, sessions, levels] = await Promise.all([
         env.DB.prepare(REPORT_SQL).bind(since).all(),
-        env.DB.prepare(SESSION_SQL).bind(since).all()
+        env.DB.prepare(SESSION_SQL).bind(since).all(),
+        env.DB.prepare(LEVEL_SQL).bind(since).all()
       ]);
-      return Response.json({ days, daily: daily.results, sessions: sessions.results });
+      return Response.json({ days, daily: daily.results, sessions: sessions.results, levels: levels.results });
     }
 
     return new Response('not found', { status: 404 });

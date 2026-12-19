@@ -28,7 +28,7 @@ with sync_playwright() as p:
     txt = lambda g: pg.inner_text(f'.tv[data-game={g}] small')
     res['bests for Koko'] = [txt('flappy'), txt('run'), txt('racing')] == ['השיא שלך: 23', 'השיא שלך: 95', 'השיא שלך: 340 מ׳']
     res['rock-paper-scissors is no longer in the portal'] = pg.locator('.tv[data-game=battle]').count() == 0
-    res['every game has the wide card'] = pg.locator('.tv').count() == 4 and pg.locator('.tv.wide').count() == 4
+    res['every game has the wide card'] = pg.locator('.tv').count() == 5 and pg.locator('.tv.wide').count() == 5
     pg.screenshot(path=str(SHOTS / 'portal_koko.png'))
     pg.click('.duo [data-who=avi]'); pg.wait_for_timeout(300)
     res['switching repaints the bests'] = [txt('flappy'), txt('run'), txt('racing')] == ['השיא שלך: 7', 'השיא שלך: 410', 'השיא שלך: 120 מ׳']
@@ -44,11 +44,12 @@ with sync_playwright() as p:
     ctx2.route('**://*.workers.dev/**', lambda r: r.abort())
     q = ctx2.new_page(); q.on('pageerror', lambda e: errors.append(str(e)))
     q.goto(U); q.wait_for_timeout(1000); q.click('.fighter[data-who=avi]'); q.wait_for_timeout(2200)
-    res['empty state says not played yet'] = all(q.inner_text(f'.tv[data-game={g}] small') == 'עוד לא שיחקת' for g in ['flappy', 'run', 'racing', 'backgammon'])
+    res['empty state says not played yet'] = all(q.inner_text(f'.tv[data-game={g}] small') == 'עוד לא שיחקת' for g in ['flappy', 'run', 'racing', 'backgammon', 'chess'])
     # Five games no longer fit one screen: the new game is on top, and a cut-off row shows there is more below.
     res['360x640: the first game is fully visible on the first screen'] = q.evaluate("(()=>{const r=document.querySelector('.tv.wide').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()")
     res['360x640: a cut-off row hints there is more to scroll'] = q.evaluate("(()=>{const r=[...document.querySelectorAll('.tv')].at(-1).getBoundingClientRect();return r.top<innerHeight&&r.bottom>innerHeight})()") or q.evaluate("[...document.querySelectorAll('.tv')].some(t=>{const r=t.getBoundingClientRect();return r.top<innerHeight&&r.bottom>innerHeight})")
     res['shesh-besh card opens the game'] = q.get_attribute('.tv[data-game=backgammon]', 'href') == 'backgammon/'
+    res['chess is the new game on top'] = q.get_attribute('.tv.wide', 'href') == 'chess/' and q.locator('.tv[data-game=chess] .new').count() == 1
     q.screenshot(path=str(SHOTS / 'portal_small_empty.png'))
     res['no page errors'] = not errors
     for e in errors[:4]: print('  ', e)

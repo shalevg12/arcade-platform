@@ -14,7 +14,8 @@ export const GAMES = {
   flappy:  { dir: 'flappy',  path: 'flappy/', legacy: 'flappyBarber' },
   runner:  { dir: 'runner',  path: 'runner/', legacy: 'templeRunMaspera' },
   racing:  { dir: 'racing',  path: 'racing/', legacy: 'gabay-racing' },
-  backgammon: { dir: 'backgammon', path: 'backgammon/', legacy: 'shesh-besh-none' }
+  backgammon: { dir: 'backgammon', path: 'backgammon/', legacy: 'shesh-besh-none' },
+  chess:   { dir: 'chess',   path: 'chess/',  legacy: 'chess-none' }   // new, no old repo
 };
 const TEXT = new Set(['.html', '.js', '.css', '.json', '.svg', '.webmanifest']);
 const SKIP_DIRS = new Set(['tests', 'node_modules', '.git', '.github', 'scripts']);

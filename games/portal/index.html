@@ -26,6 +26,7 @@
   <title>מספרת גבאי | המשחקים של אבי וקוקו</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&family=Secular+One&display=swap">
 <script src="assets/barbers.js"></script>
+<script src="chess/assets/pieces.js"></script>
 <style>
 :root{--ink:#102944;--cream:#fffef6;--sun:#ffcf3d;--pole:#ff5a4e;--avi:#1bb89b;--koko:#305dae;--display:"Secular One",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -127,7 +128,7 @@ h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:cente
 .tv{--c:#87e3ff;display:grid;text-decoration:none;color:inherit;background:var(--c);border:3px solid var(--ink);border-radius:22px;box-shadow:0 6px var(--ink);overflow:hidden;transition:translate .1s,box-shadow .1s}
 .tv:active{translate:0 4px;box-shadow:0 2px var(--ink)}
 .tv:focus-visible{outline:3px dashed var(--ink);outline-offset:4px}
-.tv[data-game=run]{--c:#79edc0}.tv[data-game=racing]{--c:#ffad7c}.tv[data-game=battle]{--c:#ffdc65}.tv[data-game=backgammon]{--c:#f7ead2}
+.tv[data-game=run]{--c:#79edc0}.tv[data-game=racing]{--c:#ffad7c}.tv[data-game=battle]{--c:#ffdc65}.tv[data-game=backgammon]{--c:#f7ead2}.tv[data-game=chess]{--c:#ffe9b8}
 .tv.wide{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);height:clamp(112px,17svh,150px)}
 .tv.wide canvas{height:100%;min-height:0;aspect-ratio:auto;object-fit:cover;border-bottom:0;border-inline-start:3px solid var(--ink);order:2}
 .tv.wide span{flex-direction:column;align-items:flex-start;justify-content:center;gap:10px}
@@ -167,7 +168,8 @@ h2{font:400 clamp(26px,7.4vw,36px)/1.05 var(--display);margin:0;text-align:cente
     </div>
   </header>
   <nav class="games" aria-label="המשחקים">
-    <a class="tv wide" data-game="backgammon" href="backgammon/"><canvas width="480" height="360"></canvas><span><div><em class="new">חדש</em><b>שש-בש</b><small></small></div><i aria-hidden="true">▶</i></span></a>
+    <a class="tv wide" data-game="chess" href="chess/"><canvas width="480" height="360"></canvas><span><div><em class="new">חדש</em><b>שחמט</b><small></small></div><i aria-hidden="true">▶</i></span></a>
+    <a class="tv wide" data-game="backgammon" href="backgammon/"><canvas width="480" height="360"></canvas><span><div><b>שש-בש</b><small></small></div><i aria-hidden="true">▶</i></span></a>
     <a class="tv wide" data-game="flappy" href="flappy/"><canvas width="480" height="360"></canvas><span><div><b>ציפור מספרה</b><small></small></div><i aria-hidden="true">▶</i></span></a>
     <a class="tv wide" data-game="run" href="runner/"><canvas width="480" height="360"></canvas><span><div><b>טמפל מספרה</b><small></small></div><i aria-hidden="true">▶</i></span></a>
     <a class="tv wide" data-game="racing" href="racing/"><canvas width="480" height="360"></canvas><span><div><b>גבאי רייסינג</b><small></small></div><i aria-hidden="true">▶</i></span></a>
@@ -253,6 +255,12 @@ function pole(c, x, top, bottom, w) {
   c.restore(); c.strokeStyle = INK; c.lineWidth = 3; c.beginPath(); c.roundRect(x - w / 2, top, w, bottom - top, 7); c.stroke();
 }
 const HANDS = ['✊', '✋', '✌️'];
+const pieceImgs = {};
+function pieceImg(letter, pal) {   // the chess game's own 3D pieces, as pictures
+  const key = letter + pal;
+  if (!pieceImgs[key]) { pieceImgs[key] = new Image(); if (window.ChessPieces) pieceImgs[key].src = ChessPieces.url(letter, pal); }
+  return pieceImgs[key];
+}
 const scenes = {
   flappy(c, t) {
     const g = c.createLinearGradient(0, 0, 0, 180); g.addColorStop(0, '#63d9ff'); g.addColorStop(1, '#d6f6ff');
@@ -298,6 +306,26 @@ const scenes = {
     c.font = '26px "Secular One",system-ui'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = INK; c.fillStyle = '#fff';
     c.strokeText('VS', 122, 40); c.fillText('VS', 122, 40);
   },
+  chess(c, t) {   // a 4x4 board: the queen slides across and it's mate, stamped
+    c.fillStyle = '#ffe9b8'; c.fillRect(0, 0, 240, 180);
+    const S = 34, X = 14, Y = 20;
+    c.fillStyle = '#a8683a'; c.strokeStyle = INK; c.lineWidth = 3;
+    c.beginPath(); c.roundRect(X - 8, Y - 8, S * 4 + 16, S * 4 + 16, 12); c.fill(); c.stroke();
+    for (let r = 0; r < 4; r++) for (let f = 0; f < 4; f++) { c.fillStyle = (f + r) % 2 ? '#d39c63' : '#f7e9cc'; c.fillRect(X + f * S, Y + r * S, S, S); }
+    c.lineWidth = 2; c.strokeRect(X, Y, S * 4, S * 4);
+    const ph = (t * .4 + .6) % 1, k = Math.min(1, Math.max(0, (ph - .3) / .2)), e = k * k * (3 - 2 * k);
+    const black = who() === 'avi' ? 'dark' : 'avi';
+    const piece = (l, pal, f, r) => { const im = pieceImg(l, pal); if (im.complete && im.naturalWidth) { const pw = S * .94, ph = pw * 1.4; c.drawImage(im, X + f * S + S * .03, Y + r * S + S * .95 - ph * .97, pw, ph); } };
+    piece('k', black, 3, 0); piece('K', 'light', 1, 1); piece('Q', 'light', 3 * e, 3);
+    cast.draw(c, who(), 'host', 196, 156, .6, t);
+    if (ph > .55) {
+      const p = Math.min(1, (ph - .55) / .08), z = 1 + (1 - p) * .8;
+      c.save(); c.translate(82, 88); c.rotate(-.2); c.scale(z, z); c.globalAlpha = p;
+      c.fillStyle = '#fff'; c.strokeStyle = '#ff5a4e'; c.lineWidth = 4; c.beginPath(); c.roundRect(-34, -20, 68, 40, 9); c.fill(); c.stroke();
+      c.font = '28px "Secular One",system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ff5a4e'; c.fillText('מט!', 0, 2);
+      c.restore();
+    }
+  },
   backgammon(c, t) {
     c.fillStyle = '#7a4a2a'; c.fillRect(0, 0, 240, 180);
     c.fillStyle = '#f7ead2'; c.fillRect(6, 6, 228, 168);
@@ -325,7 +353,7 @@ const scenes = {
     if (!rolling) { c.font = '22px "Secular One",system-ui'; c.textAlign = 'center'; c.lineWidth = 5; c.strokeStyle = INK; c.fillStyle = '#ffcf3d'; c.strokeText('שש-בש!', 90, 132); c.fillText('שש-בש!', 90, 132); }
   }
 };
-const SPOT = { flappy: [84, 90], run: [120, 125], racing: [112, 70], battle: [66, 112], backgammon: [186, 100] };
+const SPOT = { flappy: [84, 90], run: [120, 125], racing: [112, 70], battle: [66, 112], backgammon: [186, 100], chess: [196, 104] };
 let swapAt = -9;
 const tvs = [...document.querySelectorAll('.tv')].map(el => {
   const ctx = el.querySelector('canvas').getContext('2d'); ctx.scale(2, 2);
@@ -340,7 +368,8 @@ const BESTS = {
   run: w => { const d = read('barber-run-v1'); const n = num(w === 'avi' ? d?.bestAvi : d?.bestKoko); return n ? 'השיא שלך: ' + n : ''; },
   racing: w => { const d = read('gabayRacing:v1'); const n = d?.rules === 'chair-1' ? num(d.best?.[w === 'avi' ? 0 : 1]) : 0; return n ? 'השיא שלך: ' + n + ' מ׳' : ''; },
   battle: () => { const d = read('barber-battle-v1'); const n = num(d?.accounts?.find(a => a.phone === d.active)?.wins); return n ? n + ' ניצחונות' : ''; },
-  backgammon: () => { const n = num(read('arcade:weekly:backgammon')?.total); return n ? 'השבוע: ' + n + ' נקודות' : ''; }
+  backgammon: () => { const n = num(read('arcade:weekly:backgammon')?.total); return n ? 'השבוע: ' + n + ' נקודות' : ''; },
+  chess: () => { const s = read('arcade:chess')?.stars, n = s && typeof s === 'object' ? Object.values(s).filter(v => num(v)).length : 0; return n ? (n === 1 ? 'פתרת חידה אחת' : 'פתרת ' + n + ' חידות') : ''; }
 };
 function paintBests() {
   for (const v of tvs) {

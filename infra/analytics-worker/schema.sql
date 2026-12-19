@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS events (
   did   TEXT    NOT NULL,           -- anonymous random device id
   sid   TEXT    NOT NULL,           -- anonymous random session id
   ms    INTEGER,                    -- visible time (session_end) or ad watch time
-  spot  TEXT                        -- which commercial, for ad events
+  spot  TEXT                        -- which commercial (ad events) or which level (level_done)
 );
 CREATE INDEX IF NOT EXISTS idx_events_brand_ts ON events (brand, ts);
 
