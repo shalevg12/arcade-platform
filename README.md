@@ -86,3 +86,21 @@ a quarter (`html.rot`), so it reads straight once the phone is turned, even with
 card, weekly table) turn with it. Dice land on the board: yours on the right half, the barber's on the left, with
 undo and done beside your dice. A tap moves a checker by the higher die it can use, else the lower, else nothing;
 dragging lights up every legal target (including both dice on one checker). Weekly table: 1 point a win, 2 for mars.
+
+
+## Screens in Figma (scripts/figma-snap.mjs)
+
+Freezes a page of the local build at phone size (390x844) into one self-contained HTML file plus a PNG, for Figma's
+`html_to_figma` import (capture with `cssSelector: body`). Stylesheets are inlined with the phone's `@media` rules
+resolved, `vh`/`vw` become px, fixed elements become absolute, canvases and images become data URIs, scripts are removed,
+and the shared commercials are blocked so they never cover a screen.
+
+```sh
+npm run build && (cd dist/gabay && python3 -m http.server 8765) &
+node scripts/figma-snap.mjs --all            # every screen listed in SCREENS, into snaps/ (git-ignored)
+W=844 H=390 node scripts/figma-snap.mjs http://localhost:8765/backgammon/ snaps/bg.html
+```
+
+Needs Playwright with Chromium, which is deliberately not a project dependency (install it globally; the cloud dev
+container has it). Add a screen by adding a line to `SCREENS`: name, path, JS to run after load (e.g. a click), and
+optional width, height and wait.
